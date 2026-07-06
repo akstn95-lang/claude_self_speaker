@@ -1,1788 +1,1509 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>인터View (interView) v2.0</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<style>
-/* ── 디자인 토큰 ─────────────────────────── */
-:root {
-  --bg       : #070f1a;
-  --surface  : #0d1f33;
-  --card     : #112640;
-  --border   : rgba(255,255,255,.09);
-  --navy     : #1a3a5c;
-  --blue     : #2563eb;
-  --blue-lt  : #3b82f6;
-  --sky      : #38bdf8;
-  --teal     : #0d9488;
-  --gold     : #f59e0b;
-  --green    : #22c55e;
-  --red      : #ef4444;
-  --gray1    : #f1f5f9;
-  --gray2    : #94a3b8;
-  --gray3    : #475569;
-  --r        : 12px;
-  --shadow   : 0 6px 32px rgba(0,0,0,.45);
-  --font     : 'Noto Sans KR','Apple SD Gothic Neo',sans-serif;
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%;width:100%;overflow-x:hidden}
-body{font-family:var(--font);background:var(--bg);color:var(--gray1);min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;
-  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
-  -webkit-font-smoothing:antialiased;-webkit-overflow-scrolling:touch;overflow-x:hidden}
-
-/* ── 공통 ── */
-.screen{display:none;width:100%;max-width:900px;padding:20px 14px;flex-direction:column;align-items:center;gap:18px;animation:fadeUp .3s ease;overflow-x:hidden}
-.screen.active{display:flex}
-@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-
-.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:24px;width:100%;box-shadow:var(--shadow)}
-
-h1{font-size:1.9rem;font-weight:800;letter-spacing:-.4px}
-h2{font-size:1.25rem;font-weight:700}
-h3{font-size:1rem;font-weight:600}
-
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 22px;border-radius:8px;border:none;cursor:pointer;font-size:.9rem;font-weight:600;font-family:var(--font);transition:all .18s;white-space:nowrap;min-height:44px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-.btn-primary{background:var(--blue);color:#fff}  .btn-primary:hover{background:#1d4ed8;transform:translateY(-1px)}
-.btn-teal   {background:var(--teal);color:#fff}   .btn-teal:hover{background:#0f766e;transform:translateY(-1px)}
-.btn-gold   {background:var(--gold);color:#000}   .btn-gold:hover{background:#d97706;transform:translateY(-1px)}
-.btn-ghost  {background:rgba(255,255,255,.06);color:var(--gray2);border:1px solid var(--border)} .btn-ghost:hover{background:rgba(255,255,255,.11)}
-.btn-red    {background:var(--red);color:#fff}     .btn-red:hover{background:#dc2626}
-.btn-green  {background:var(--green);color:#000}   .btn-green:hover{background:#16a34a}
-.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
-.btn-lg{padding:14px 32px;font-size:1rem}
-.btn-sm{padding:7px 14px;font-size:.82rem}
-.btn-icon{width:40px;height:40px;padding:0;border-radius:50%}
-
-label{display:block;font-size:.82rem;color:var(--gray2);margin-bottom:5px;font-weight:600}
-input,select,textarea{width:100%;padding:12px 13px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:8px;color:var(--gray1);font-family:var(--font);font-size:16px;transition:border .18s;min-height:44px}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 3px rgba(56,189,248,.13)}
-select option{background:var(--navy)}
-textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
-
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.form-group{margin-bottom:16px}
-.form-group:last-child{margin-bottom:0}
-
-.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:700}
-.badge-blue  {background:rgba(37,99,235,.25);color:var(--sky);border:1px solid rgba(56,189,248,.3)}
-.badge-gold  {background:rgba(245,158,11,.2);color:var(--gold);border:1px solid rgba(245,158,11,.3)}
-.badge-green {background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
-.badge-red   {background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
-.badge-teal  {background:rgba(13,148,136,.2);color:#5eead4;border:1px solid rgba(13,148,136,.3)}
-
-/* ── 진행바 ── */
-.prog-wrap{width:100%}
-.prog-top{display:flex;justify-content:space-between;font-size:.8rem;color:var(--gray2);margin-bottom:5px}
-.prog-bar{height:5px;background:rgba(255,255,255,.09);border-radius:99px;overflow:hidden}
-.prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--sky));border-radius:99px;transition:width .5s ease}
-
-/* ═══════════════════════════════════════
-   화면 1 · 대기실
-═══════════════════════════════════════ */
-#sc-lobby{justify-content:center;text-align:center;gap:28px;min-height:100vh}
-.logo-ring{width:90px;height:90px;border-radius:28px;background:linear-gradient(135deg,var(--blue),var(--teal));display:flex;align-items:center;justify-content:center;font-size:2.6rem;box-shadow:0 10px 36px rgba(37,99,235,.45);margin:0 auto}
-.tagline{color:var(--sky);font-size:.85rem;letter-spacing:.06em;font-weight:600;margin-top:6px}
-
-.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:left}
-.feat{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:16px}
-.feat-ico{font-size:1.5rem;margin-bottom:8px}
-.feat-t{font-size:.88rem;font-weight:700;margin-bottom:4px}
-.feat-d{font-size:.78rem;color:var(--gray2);line-height:1.5}
-
-/* ═══════════════════════════════════════
-   화면 2 · 설정
-═══════════════════════════════════════ */
-.sec-hd{display:flex;align-items:center;gap:9px;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:18px}
-.sec-ico{font-size:1.2rem}
-
-.range-row{display:flex;align-items:center;gap:10px}
-.range-row input[type=range]{flex:1;padding:0;border:none;background:none;box-shadow:none;accent-color:var(--sky)}
-.range-row input[type=range]:focus{box-shadow:none;border-color:transparent}
-.rv{width:46px;text-align:center;background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:6px;padding:4px 0;font-weight:700;color:var(--sky);font-size:.88rem}
-
-/* ═══════════════════════════════════════
-   화면 3 · 면접 (챗봇 + 음성)
-═══════════════════════════════════════ */
-/* 상단 헤더 */
-.int-header{width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.int-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-
-/* 음성 모드 토글 */
-.voice-toggle{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:99px;padding:6px 14px;cursor:pointer;transition:all .2s;user-select:none}
-.voice-toggle.on{background:rgba(13,148,136,.2);border-color:var(--teal);color:#5eead4}
-.toggle-dot{width:14px;height:14px;border-radius:50%;background:var(--gray3);transition:background .2s}
-.voice-toggle.on .toggle-dot{background:var(--teal)}
-.toggle-label{font-size:.82rem;font-weight:600}
-
-/* 채팅창 */
-.chat-window{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:var(--r);height:420px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
-.chat-window::-webkit-scrollbar{width:4px}
-.chat-window::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:99px}
-
-/* 말풍선 */
-.bubble{max-width:78%;padding:12px 16px;border-radius:14px;font-size:.92rem;line-height:1.7;position:relative;animation:bubbleIn .25s ease}
-@keyframes bubbleIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.bubble-interviewer{background:linear-gradient(135deg,rgba(37,99,235,.2),rgba(13,148,136,.15));border:1px solid rgba(56,189,248,.2);border-radius:14px 14px 14px 2px;align-self:flex-start}
-.bubble-user{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:14px 14px 2px 14px;align-self:flex-end;text-align:right}
-.bubble-role{font-size:.7rem;font-weight:700;margin-bottom:5px;opacity:.65}
-.bubble-interviewer .bubble-role{color:var(--sky)}
-.bubble-user .bubble-role{color:var(--gray2)}
-
-/* TTS 재생 버튼 (말풍선 내) */
-.tts-btn{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 9px;border-radius:99px;border:none;background:rgba(56,189,248,.15);color:var(--sky);font-size:.72rem;cursor:pointer;font-family:var(--font);transition:background .15s}
-.tts-btn:hover{background:rgba(56,189,248,.28)}
-.tts-btn.playing{background:rgba(13,148,136,.25);color:#5eead4}
-
-/* 로딩 점 */
-.typing-dots{display:flex;gap:5px;padding:10px 0}
-.typing-dots span{width:7px;height:7px;border-radius:50%;background:var(--sky);animation:dot .9s infinite alternate}
-.typing-dots span:nth-child(2){animation-delay:.2s}
-.typing-dots span:nth-child(3){animation-delay:.4s}
-@keyframes dot{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
-
-/* 입력 영역 */
-.input-area{width:100%;display:flex;flex-direction:column;gap:10px}
-
-/* 음성 입력 패널 */
-.voice-panel{width:100%;display:none;flex-direction:column;align-items:center;gap:14px;background:rgba(13,148,136,.07);border:1px solid rgba(13,148,136,.25);border-radius:var(--r);padding:20px}
-.voice-panel.show{display:flex}
-
-.rec-ring{position:relative;width:80px;height:80px}
-.rec-ring-btn{width:80px;height:80px;border-radius:50%;border:none;cursor:pointer;font-size:1.8rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.rec-ring-btn.idle    {background:radial-gradient(circle,#374151,#1f2937)}
-.rec-ring-btn.ready   {background:radial-gradient(circle,var(--teal),#0f766e);box-shadow:0 0 0 0 rgba(13,148,136,.5)}
-.rec-ring-btn.recording{background:radial-gradient(circle,var(--red),#991b1b);animation:recPulse 1.1s infinite}
-@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 18px rgba(239,68,68,0)}}
-
-.voice-bars{display:flex;gap:3px;align-items:flex-end;height:32px;opacity:0;transition:opacity .3s}
-.voice-bars.active{opacity:1}
-.vbar{width:4px;border-radius:3px;background:var(--teal);animation:none}
-.vbar.anim{animation:barAnim .4s ease infinite alternate}
-@keyframes barAnim{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
-
-.rec-status-text{font-size:.85rem;color:var(--gray2);text-align:center}
-.rec-transcript{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:.88rem;line-height:1.6;color:var(--gray1);min-height:52px;font-style:italic}
-
-/* 텍스트 입력 패널 */
-.text-panel{width:100%;display:flex;gap:8px}
-.text-panel textarea{min-height:52px;max-height:160px;resize:vertical}
-.text-panel-label{font-size:.74rem;color:var(--gray2);margin-bottom:2px;font-weight:600}
-.send-btn{align-self:flex-end;flex-shrink:0;height:44px;width:44px;border-radius:10px}
-
-/* 하단 컨트롤 */
-.chat-controls{width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-.ctrl-left{display:flex;gap:8px;flex-wrap:wrap}
-.ctrl-right{display:flex;gap:8px}
-
-/* ═══════════════════════════════════════
-   화면 4 · 결과
-═══════════════════════════════════════ */
-.result-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
-.rs-card{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:18px 8px}
-.rs-num{font-size:1.9rem;font-weight:900;color:var(--sky)}
-.rs-lbl{font-size:.75rem;color:var(--gray2);margin-top:4px}
-
-.r-item{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
-.r-q{font-weight:700;color:var(--sky);font-size:.92rem}
-.r-a{font-size:.88rem;color:var(--gray2);line-height:1.6;padding-left:12px;border-left:2px solid var(--border)}
-.r-fb{font-size:.82rem;color:#86efac;background:rgba(34,197,94,.08);border-radius:6px;padding:8px 10px;line-height:1.6}
-
-/* ── 로딩 오버레이 ── */
-#overlay{position:fixed;inset:0;z-index:999;background:rgba(7,15,26,.88);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-#overlay.show{display:flex}
-.spinner{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.1);border-top-color:var(--sky);animation:spin .75s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-#overlay-txt{font-size:.92rem;color:var(--gray2)}
-
-/* ── 토스트 ── */
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--navy);border:1px solid var(--border);border-radius:10px;padding:11px 22px;font-size:.88rem;z-index:9999;transition:transform .28s;box-shadow:var(--shadow);white-space:nowrap;pointer-events:none;max-width:92vw;text-align:center}
-#toast.show{transform:translateX(-50%) translateY(0)}
-@media(max-width:480px){#toast{white-space:normal;width:90vw}}
-
-/* ── 반응형 (태블릿 이하) ── */
-@media(max-width:768px){
-  .screen{padding:16px 12px;gap:14px}
-  .card{padding:18px}
-}
-
-/* ── 반응형 (모바일) ── */
-@media(max-width:600px){
-  .feat-grid{grid-template-columns:1fr;gap:10px}
-  .form-row{grid-template-columns:1fr;gap:10px}
-  .result-stats{grid-template-columns:1fr 1fr;gap:10px}
-  h1{font-size:1.4rem}
-  h2{font-size:1.1rem}
-  .bubble{max-width:92%;font-size:.88rem}
-  .chat-window{height:50vh;min-height:280px;max-height:460px}
-
-  /* 헤더: 모바일에서 줄바꿈 정리 */
-  .int-header{gap:8px}
-  .int-meta{gap:6px}
-  .badge{font-size:.7rem;padding:3px 8px}
-
-  /* 음성 토글 모바일 축소 */
-  .voice-toggle{padding:6px 10px}
-  .toggle-label{display:none}
-
-  /* 하단 컨트롤: 가로 스크롤 가능하게 */
-  .chat-controls{flex-direction:column;align-items:stretch;gap:8px}
-  .ctrl-left{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-  .ctrl-left .btn{flex:none;font-size:.76rem;padding:9px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ctrl-right .btn{flex:1}
-
-  /* 텍스트 입력 영역: 하단 고정 (키보드 위 노출) */
-  .input-area{position:sticky;bottom:0;background:var(--bg);padding-top:8px;z-index:10}
-
-  /* 녹음 버튼 크기 살짝 축소 */
-  .rec-ring-btn{width:68px;height:68px;font-size:1.5rem}
-
-  /* 카드 패딩 축소 */
-  .card{padding:16px}
-
-  /* 결과지 버튼 줄바꿈 */
-  .result-stats{grid-template-columns:repeat(3,1fr)}
-  .rs-num{font-size:1.5rem}
-}
-
-/* ── 초소형 화면 (작은 폰) ── */
-@media(max-width:380px){
-  .logo-ring{width:72px;height:72px;font-size:2.1rem}
-  h1{font-size:1.25rem}
-  .btn-lg{padding:12px 20px;font-size:.92rem}
-  .rs-num{font-size:1.3rem}
-}
-
-/* ── 가로모드(landscape) 모바일: 채팅창 높이 조정 ── */
-@media(max-width:900px) and (orientation:landscape){
-  .chat-window{height:38vh;min-height:200px}
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>수학 과세특 스마트 빌더 v1.0</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Noto Sans KR) -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+    /* 스크롤바 디자인 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-<!-- 로딩 오버레이 -->
-<div id="overlay">
-  <div class="spinner"></div>
-  <div id="overlay-txt">잠시만 기다려 주세요…</div>
-</div>
-
-<!-- 토스트 -->
-<div id="toast"></div>
-
-<!-- ═══════════════════════════════════════
-     화면 1 · 대기실
-═══════════════════════════════════════ -->
-<div class="screen active" id="sc-lobby">
-  <div style="text-align:center">
-    <div class="logo-ring">🎤</div>
-    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.0</span></h1>
-    <div class="tagline">Claude 면접관과 실전 대화 · 생기부 기반 맞춤 질문</div>
-  </div>
-
-  <div class="feat-grid">
-    <div class="feat"><div class="feat-ico">🤖</div><div class="feat-t">Claude 면접관</div><div class="feat-d">Anthropic Claude가 실제 대입 면접관처럼 질문하고 즉각 반응합니다</div></div>
-    <div class="feat"><div class="feat-ico">🎙️</div><div class="feat-t">음성 모드 토글</div><div class="feat-d">ON 하면 질문을 음성으로 읽고 답변을 말로 입력합니다</div></div>
-    <div class="feat"><div class="feat-ico">💬</div><div class="feat-t">텍스트 모드</div><div class="feat-d">채팅처럼 타이핑으로 편하게 연습할 수 있습니다</div></div>
-  </div>
-
-  <div class="card" style="text-align:center">
-    <div class="form-row" style="margin-bottom:18px">
-      <div class="form-group" style="margin-bottom:0">
-        <label>학생 이름</label>
-        <input id="lb-name" type="text" placeholder="홍길동">
+  <!-- 로그인 섹션 오버레이 (인증 완료 전 노출) -->
+  <div id="login-overlay" class="fixed inset-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 flex justify-center items-center p-4 z-[999]">
+    <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 space-y-6 border border-white/20">
+      <div class="text-center space-y-2">
+        <span class="inline-block p-3 bg-indigo-600 rounded-2xl text-white text-3xl shadow-lg shadow-indigo-500/30">🎓</span>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">수학 과세특 스마트 빌더</h2>
+        <p class="text-xs text-indigo-600 font-bold uppercase tracking-widest">Version 1.0 Official</p>
+        <p class="text-xs text-slate-500">자기평가지 수합 및 학생 맞춤형 생기부 문장 자동 가공 플랫폼</p>
       </div>
-      <div class="form-group" style="margin-bottom:0">
-        <label>지원 계열</label>
-        <select id="lb-cat">
-          <option value="의학·간호 계열">의학·간호 계열</option>
-          <option value="이공·공학 계열" selected>이공·공학 계열</option>
-          <option value="인문·사회 계열">인문·사회 계열</option>
-          <option value="예체능 계열">예체능 계열</option>
-          <option value="일반">일반 (계열 무관)</option>
-        </select>
+
+      <!-- 로그인 역할 탭 분리 -->
+      <div class="flex p-1 bg-slate-100 rounded-xl">
+        <button onclick="switchLoginRole('student')" id="tab-login-student" class="py-2.5 text-sm font-bold rounded-lg flex-1 text-center bg-white text-indigo-700 shadow-sm transition">
+          👨‍🎓 학생 로그인
+        </button>
+        <button onclick="switchLoginRole('teacher')" id="tab-login-teacher" class="py-2.5 text-sm font-bold rounded-lg flex-1 text-center text-slate-500 hover:text-slate-800 transition">
+          👩‍🏫 교사 로그인
+        </button>
       </div>
-    </div>
-    <button class="btn btn-gold btn-lg" onclick="goTo('sc-setup')">⚙️ 설정으로 →</button>
-  </div>
-</div>
 
-<!-- ═══════════════════════════════════════
-     화면 2 · 설정
-═══════════════════════════════════════ -->
-<div class="screen" id="sc-setup">
-  <div style="width:100%;display:flex;align-items:center;gap:10px">
-    <button class="btn btn-ghost btn-sm" onclick="goTo('sc-lobby')">← 뒤로</button>
-    <h2>면접 설정</h2>
-  </div>
+      <!-- 학생 로그인 폼 -->
+      <form id="form-login-student" onsubmit="handleStudentLogin(event)" class="space-y-4">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-slate-500">이름</label>
+          <input type="text" id="login-student-name" placeholder="홍길동" required class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-slate-500">비밀번호</label>
+          <input type="password" id="login-student-pw" placeholder="초기 비밀번호 '1234'" required class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50">
+        </div>
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-600/20 flex justify-center items-center gap-1">
+          로그인 및 나의 기록 확인 🚀
+        </button>
+      </form>
 
-  <!-- 면접 소스 자료 -->
-  <div class="card">
-    <div class="sec-hd"><span class="sec-ico">📄</span><h3>면접 소스 자료</h3></div>
-    <div id="autosave-badge" style="display:none;margin-bottom:12px;padding:8px 12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);border-radius:8px;font-size:.8rem;color:#86efac">
-      💾 이전에 입력한 자료가 자동으로 불러와졌습니다
-    </div>
+      <!-- 교사 로그인 폼 (기본 비활성) -->
+      <form id="form-login-teacher" onsubmit="handleTeacherLogin(event)" class="space-y-4 hidden">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-slate-500">교사 이름</label>
+          <input type="text" id="login-teacher-name" placeholder="선생님" required class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-slate-500">교사 비밀번호</label>
+          <input type="password" id="login-teacher-pw" placeholder="초기 비밀번호 '1234'" required class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50">
+        </div>
+        <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition-all shadow-lg flex justify-center items-center gap-1">
+          교사 관리 권한으로 로그인 🔑
+        </button>
+      </form>
 
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-      <input type="file" id="pdf-input" accept="application/pdf" style="display:none" onchange="handlePdfUpload(event)">
-      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('pdf-input').click()">📎 생기부 PDF 불러오기</button>
-      <span id="pdf-status" style="font-size:.78rem;color:var(--gray2)"></span>
-    </div>
-
-    <div class="form-group">
-      <label>생기부, 자소서, 활동 내역 등 — 많이 입력할수록 맞춤 질문이 나옵니다</label>
-      <textarea id="src-text" placeholder="예) 3학년 생명과학 수업에서 PCR 실험을 직접 설계하고 진행하였으며, 동아리에서 유전자 발현 프로젝트를 주도했습니다. 수상 경력: 교내 과학 탐구 대회 1위…"></textarea>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <span id="src-len" style="font-size:.8rem;color:var(--gray2)">0자</span>
-      <div style="display:flex;gap:8px">
-        <button class="btn btn-teal btn-sm" onclick="manualSaveDraft()">💾 저장</button>
-        <button class="btn btn-red btn-sm" onclick="confirmClearAll()">🆕 새로 입력</button>
+      <!-- 데모 가이드라인 안내 박스 -->
+      <div class="p-3 bg-indigo-50 rounded-2xl border border-indigo-100/50 text-[11px] text-indigo-950 space-y-1">
+        <p class="font-bold flex items-center gap-1">💡 <strong>v1.0 테스트용 계정 안내:</strong></p>
+        <p>• <strong>교사용:</strong> 이름: <code class="bg-indigo-100 px-1 rounded font-bold">선생님</code> | 비번: <code class="bg-indigo-100 px-1 rounded font-bold">1234</code></p>
+        <p>• <strong>학생용:</strong> 이름: <code class="bg-indigo-100 px-1 rounded font-bold">이건훈</code> | 비번: <code class="bg-indigo-100 px-1 rounded font-bold">1234</code></p>
       </div>
     </div>
   </div>
 
-  <!-- 음성 설정 -->
-  <div class="card">
-    <div class="sec-hd"><span class="sec-ico">🔊</span><h3>음성 설정</h3></div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>TTS 읽기 속도</label>
-        <div class="range-row">
-          <input type="range" id="tts-rate" min=".6" max="1.6" step=".05" value="1.05" oninput="document.getElementById('tts-rv').textContent=parseFloat(this.value).toFixed(2)+'×'">
-          <div class="rv" id="tts-rv">1.05×</div>
+  <!-- 메인 앱 컨테이너 -->
+  <div id="main-app" class="flex-1 flex flex-col hidden">
+    <!-- 네비게이션 헤더 -->
+    <header class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white shadow-md sticky top-0 z-50">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+          <span class="p-2 bg-indigo-600 rounded-lg text-white font-bold text-xl">🎓</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl font-bold tracking-tight">수학 과세특 스마트 빌더</h1>
+              <span class="px-2 py-0.5 bg-indigo-500 text-[10px] rounded-full font-black text-white">v1.0</span>
+            </div>
+            <p class="text-xs text-slate-300" id="header-user-status">사용자 인증 대기 중...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- 교사 전용 상단 제어 버튼 -->
+          <div id="teacher-header-controls" class="flex gap-2 hidden">
+            <button onclick="openImportModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium transition duration-200 flex items-center gap-1">
+              📥 시트 가져오기
+            </button>
+            <button onclick="resetToDemo()" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition duration-200">
+              🔄 데모 로드
+            </button>
+            <button onclick="triggerStorageClearConfirm()" class="px-3 py-2 bg-rose-700 hover:bg-rose-600 rounded-lg text-sm font-medium transition duration-200" title="저장소 초기화">
+              🗑️ 초기화
+            </button>
+          </div>
+          <!-- 로그아웃 버튼 -->
+          <button onclick="handleLogout()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-600 rounded-lg text-sm font-medium transition duration-200">
+            🚪 로그아웃
+          </button>
         </div>
       </div>
-      <div class="form-group">
-        <label>음성 종류</label>
-        <select id="tts-voice"><option value="">기본 한국어</option></select>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- 대시보드 통계 요약 (학생 모드에서는 자기 평점 위주로 간소화 표시) -->
+      <section id="dashboard-statistics" class="lg:col-span-12 grid grid-cols-2 md:grid-cols-4 gap-4 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <div class="p-3 bg-indigo-50 rounded-xl flex flex-col justify-center">
+          <span class="text-xs text-indigo-600 font-medium" id="stat-title-1">총 등록 학생수</span>
+          <span class="text-2xl font-bold text-indigo-950 mt-1" id="stat-total-students">0명</span>
+        </div>
+        <div class="p-3 bg-emerald-50 rounded-xl flex flex-col justify-center">
+          <span class="text-xs text-emerald-600 font-medium" id="stat-title-2">평균 자기평가 점수</span>
+          <span class="text-2xl font-bold text-emerald-950 mt-1" id="stat-avg-score">0.0 / 5.0</span>
+        </div>
+        <div class="p-3 bg-amber-50 rounded-xl flex flex-col justify-center">
+          <span class="text-xs text-amber-600 font-medium" id="stat-title-3">과세특 생성 대기</span>
+          <span class="text-2xl font-bold text-amber-950 mt-1" id="stat-pending-ai">0건</span>
+        </div>
+        <div class="p-3 bg-purple-50 rounded-xl flex flex-col justify-center">
+          <span class="text-xs text-purple-600 font-medium" id="stat-title-4">과세특 완료</span>
+          <span class="text-2xl font-bold text-purple-950 mt-1" id="stat-completed-ai">0건</span>
+        </div>
+      </section>
+
+      <!-- 왼쪽 제어패널 (검색, 성찰일지 직접 추가, 리포트 추출) -->
+      <aside class="lg:col-span-4 space-y-6">
+        
+        <!-- 검색 및 스마트 필터링 (교사 전용) -->
+        <div id="panel-filter" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+          <h3 class="font-bold text-slate-900 flex items-center gap-2">
+            🔍 스마트 필터링
+          </h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">학생 이름 검색</label>
+              <input type="text" id="search-name" oninput="applyFilters()" placeholder="이름을 입력하세요..." class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">학급 필터</label>
+                <select id="filter-class" onchange="applyFilters()" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                  <option value="ALL">전체 학급</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">조 필터</label>
+                <select id="filter-group" onchange="applyFilters()" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                  <option value="ALL">전체 조</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="clearFilters()" class="text-xs text-slate-500 hover:text-indigo-600 font-medium flex items-center gap-1">
+                🧹 필터 초기화
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 자기평가지 기록 추가 (학생/교사 공통, 학생 접속 시 인적사항 고정) -->
+        <div id="panel-add-evaluation" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+          <h3 class="font-bold text-slate-900 flex items-center gap-2" id="add-eval-title">
+            ✍️ 개별 자기평가지 추가
+          </h3>
+          <form id="add-eval-form" onsubmit="handleAddEval(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">기록일자</label>
+                <input type="text" id="new-date" placeholder="예: 2026. 5. 29 오전" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">이름</label>
+                <input type="text" id="new-name" placeholder="홍길동" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-400">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">학급</label>
+                <input type="text" id="new-class" placeholder="A" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center disabled:bg-slate-100 disabled:text-slate-400">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">조(모둠)</label>
+                <input type="text" id="new-group" placeholder="1조" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center disabled:bg-slate-100 disabled:text-slate-400">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">점수 (1~5)</label>
+                <select id="new-score" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center">
+                  <option value="5">5점</option>
+                  <option value="4">4점</option>
+                  <option value="3">3점</option>
+                  <option value="2">2점</option>
+                  <option value="1">1점</option>
+                </select>
+              </div>
+            </div>
+            <!-- 학생 비밀번호 직접 부여 필드 (교사가 등록할 때만 필요, 학번 필드 삭제) -->
+            <div id="teacher-only-add-fields" class="space-y-1">
+              <label class="block text-xs font-semibold text-slate-500">학생 비밀번호 설정</label>
+              <input type="text" id="new-student-pw" placeholder="기본 '1234'" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">성찰 내용 (발표 및 배운 점 상세 기술)</label>
+              <textarea id="new-reflection" rows="3" placeholder="사인법칙을 실생활 삼각형 높이 측정 문제에 대입하여 완벽하게 증명함..." required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition duration-200 flex items-center justify-center gap-1">
+              ➕ 평가 기록 반영하기
+            </button>
+          </form>
+        </div>
+
+        <!-- 최종 리포트 내보내기 모듈 (교사 전용) -->
+        <div id="panel-export" class="bg-indigo-950 text-white p-5 rounded-2xl shadow-lg space-y-4 hidden">
+          <h3 class="font-bold text-lg flex items-center gap-2 text-indigo-200">
+            📂 최종 과세특 리포트 추출
+          </h3>
+          <p class="text-xs text-indigo-300 leading-relaxed">
+            필터링된 모든 학생들의 자기평가 및 다듬어진 과세특 추천 문장을 하나의 통합 리포트로 가공합니다.
+          </p>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-indigo-300 mb-1">받는 사람 이메일</label>
+              <input type="email" id="export-email" placeholder="teacher@school.go.kr" class="w-full px-3 py-2 bg-indigo-900/50 border border-indigo-700/60 rounded-lg text-sm text-white placeholder-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-indigo-300 mb-1">이메일 제목 / 파일명</label>
+              <input type="text" id="export-title" placeholder="수학 과세특_성찰기록지_2026" class="w-full px-3 py-2 bg-indigo-900/50 border border-indigo-700/60 rounded-lg text-sm text-white placeholder-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button onclick="downloadAsDoc()" class="py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition duration-200 flex items-center justify-center gap-1 shadow">
+                📄 구글독스 다운로드
+              </button>
+              <button onclick="sendEmailSimulation()" class="py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition duration-200 flex items-center justify-center gap-1 shadow">
+                ✉️ 이메일로 전송
+              </button>
+            </div>
+            <button onclick="copyTableToClipboard()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-indigo-900 rounded-lg text-xs font-semibold transition duration-200">
+              📋 구글 시트/한글용 표 통째로 복사하기
+            </button>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- 오른쪽 컨텐츠 리스트 영역 (날짜별 정렬 뷰) -->
+      <section class="lg:col-span-8 space-y-6">
+        
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                📅 성찰 기록 모아보기 및 과세특 추천
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5" id="date-view-desc">날짜별로 제출된 성찰 내용 목록을 모아봅니다.</p>
+            </div>
+            <!-- 교사용 일괄 AI 가공 버튼 -->
+            <button id="btn-batch-ai" onclick="triggerAllAI()" class="px-3.5 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-lg text-xs font-semibold transition duration-200 flex items-center gap-1.5 self-end hidden">
+              🤖 미생성 항목 모두 AI 일괄 다듬기
+            </button>
+          </div>
+
+          <div id="no-data-alert" class="hidden p-8 text-center text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+            해당하는 데이터가 없습니다. 새로운 성찰 일지를 등록하거나 상단 시트 데이터를 연동해 주세요.
+          </div>
+
+          <!-- 날짜 그룹 컨테이너 -->
+          <div id="date-group-container" class="space-y-6">
+            <!-- JS를 통해 성찰 일지 카드들이 동적으로 구현됨 -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 1. 스프레드시트 가져오기 모달창 -->
+  <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center p-4 z-50 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+        <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+          📥 자기평가지 데이터 로드
+        </h3>
+        <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div id="modal-input-section" class="space-y-4">
+          <div class="flex border-b border-slate-200">
+            <button onclick="switchTab('import-text')" id="tab-btn-text" class="px-4 py-2 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex-1 text-center">
+              📋 시트 데이터 복사-붙여넣기
+            </button>
+            <button onclick="switchTab('import-link')" id="tab-btn-link" class="px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex-1 text-center">
+              🔗 구글 시트 공개 링크 연동
+            </button>
+          </div>
+
+          <div id="import-text" class="space-y-3">
+            <div class="p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-800 leading-relaxed">
+              <strong>사용 방법:</strong> 구글 스프레드시트에서 표를 드래그 복사(Ctrl+C)한 후 그대로 붙여넣기(Ctrl+V) 하세요.
+            </div>
+            <textarea id="tsv-paste-area" rows="8" placeholder="예시 입력 (복사 후 그대로 붙여넣으세요):&#10;2026. 5. 29 오전&#x9;A&#x9;1조&#x9;이건훈&#x9;5&#x9;사인법칙을 활용해서..." class="w-full p-3 border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none bg-slate-50"></textarea>
+          </div>
+
+          <div id="import-link" class="hidden space-y-3">
+            <div class="p-3 bg-amber-50 border border-amber-100 rounded-lg text-xs text-amber-800 leading-relaxed">
+              <strong>사전 작업 필수:</strong> 구글 스프레드시트의 공유 권한이 <code class="bg-amber-100 px-1 rounded">"링크가 있는 모든 사용자에게 뷰어 공개"</code> 상태여야 링크 연동 파싱이 가능합니다.
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">구글 스프레드시트 주소 (URL)</label>
+              <input type="text" id="gsheet-url" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=12345678" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <!-- 지능형 정보 매핑 섹션 -->
+        <div id="modal-mapping-section" class="hidden space-y-4"></div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end gap-2">
+        <button onclick="closeImportModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm font-semibold transition text-slate-700">
+          닫기
+        </button>
+        <button id="import-submit-btn" onclick="processImport()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-semibold transition">
+          가져오기 및 데이터 분석
+        </button>
       </div>
     </div>
-    <div class="form-group">
-      <label>음높이 (경쾌함 조절) <span style="font-size:.78rem;font-weight:400;color:var(--gray3)">(높을수록 밝고 명랑한 톤)</span></label>
-      <div class="range-row">
-        <input type="range" id="tts-pitch" min=".5" max="2" step=".05" value="1.25" oninput="document.getElementById('tts-pitch-rv').textContent=parseFloat(this.value).toFixed(2)">
-        <div class="rv" id="tts-pitch-rv">1.25</div>
+  </div>
+
+  <!-- 2. 커스텀 컨펌 대화상자 (Confirm Modal) -->
+  <div id="custom-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center p-4 z-[9999] hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4 border border-slate-100 transform transition-all scale-95 opacity-0 duration-200">
+      <div class="text-center space-y-2">
+        <span class="inline-block p-2.5 bg-rose-50 text-rose-600 rounded-full text-xl" id="confirm-icon">⚠️</span>
+        <h4 class="font-black text-slate-900 text-lg" id="confirm-title">알림 확인</h4>
+        <p class="text-sm text-slate-600 leading-relaxed" id="confirm-message">이 작업을 진행하시겠습니까?</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="confirm-cancel-btn" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm font-semibold text-slate-700 transition">취소</button>
+        <button id="confirm-ok-btn" class="flex-1 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-sm font-semibold text-white transition">확인</button>
       </div>
     </div>
-    <div class="form-group">
-      <label>준비 시간 (질문 음성 후 대기 초)</label>
-      <div class="range-row">
-        <input type="range" id="prep-time" min="3" max="30" step="1" value="5" oninput="document.getElementById('prep-rv').textContent=this.value+'초'">
-        <div class="rv" id="prep-rv">5초</div>
+  </div>
+
+  <!-- 3. 커스텀 성찰수정용 프롬프트 에디터 대화상자 (Prompt Modal) -->
+  <div id="custom-prompt-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center p-4 z-[9999] hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-100">
+      <div class="space-y-1">
+        <h4 class="font-black text-slate-900 text-lg flex items-center gap-1" id="prompt-title">📝 성찰 내용 수정</h4>
+        <p class="text-xs text-slate-500">학생 성찰 데이터 원본을 교정하거나 직접 입력하여 업데이트합니다.</p>
+      </div>
+      <textarea id="prompt-textarea" rows="5" class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none bg-slate-50"></textarea>
+      <div class="flex gap-2">
+        <button id="prompt-cancel-btn" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm font-semibold text-slate-700 transition">닫기</button>
+        <button id="prompt-ok-btn" class="flex-1 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-sm font-semibold text-white transition">저장 및 반영</button>
       </div>
     </div>
-    <div class="form-group">
-      <label>답변 중 대기 허용 시간 <span style="font-size:.78rem;font-weight:400;color:var(--gray3)">(말씀 중 잠시 멈춰도 이 시간 안이면 녹음이 끊기지 않아요)</span></label>
-      <div class="range-row">
-        <input type="range" id="silence-tolerance" min="3" max="30" step="1" value="8" oninput="document.getElementById('silence-tolerance-rv').textContent=this.value+'초'">
-        <div class="rv" id="silence-tolerance-rv">8초</div>
-      </div>
-    </div>
-    <div class="form-group">
-      <label>답변 녹음 시간 <span style="font-size:.78rem;font-weight:400;color:var(--gray3)">(시간 초과 시 자동 종료 · 이어서 녹음 가능)</span></label>
-      <div class="range-row">
-        <input type="range" id="rec-limit" min="5" max="120" step="5" value="10" oninput="document.getElementById('rec-limit-rv').textContent=this.value+'초'">
-        <div class="rv" id="rec-limit-rv">10초</div>
-      </div>
-    </div>
-    <div style="display:flex;gap:8px">
-      <button class="btn btn-ghost btn-sm" onclick="testTTS()">🔊 음성 테스트</button>
-    </div>
   </div>
 
-  <!-- 면접 스타일 -->
-  <div class="card">
-    <div class="sec-hd"><span class="sec-ico">🎯</span><h3>면접 스타일</h3></div>
-    <div class="form-group">
-      <label>면접 강도</label>
-      <select id="int-level">
-        <option value="gentle">🌱 친절 (처음 연습)</option>
-        <option value="normal" selected>⚖️ 보통 (실전 대비)</option>
-        <option value="strict">🔥 엄격 (최고 수준)</option>
-      </select>
-    </div>
-  </div>
+  <script>
+    // 1. 전역 상태 정의
+    let studentsData = [];
+    let tempImportedData = null; // 임시 데이터 파싱 저장소
+    let activeTab = "import-text";
+    let currentUser = null; // 로그인 완료 시 데이터 기재 { role: 'student'|'teacher', name: '', className: '', group: '' }
 
-  <button class="btn btn-primary btn-lg" onclick="startSession()" style="width:100%">🚀 면접 시작</button>
-</div>
+    // 비즈니스 로직에 결합되는 v1.0용 풍부한 데모 데이터베이스 구성 (studentId 제거)
+    const demoData = [
+      {
+        id: "1",
+        password: "1234",
+        date: "2026. 5. 29 오전",
+        className: "A",
+        group: "1조",
+        name: "이건훈",
+        score: "5",
+        reflection: "오늘 홍성욱 형한테 8번 문제를 배워서 사인법칙을 이용하여 삼각형이 무슨 삼각형인지를 배우게 되었고 다른 조의 발표를 보면서 배울점은 배우고 내가 풀어본 문제를 고치는 과정을 가졌다",
+        aiOutput: "삼각형의 내각 및 변의 관계 분석 문제에서 사인법칙을 능숙하게 활용하여 유기적인 증명 과정을 완성함. 적극적인 피어 학습을 주도하며 타인의 우수한 접근 방식을 조명하고 자기 고치기 성찰을 밀도 있게 진행하는 등 탐구 태도가 돋보임."
+      },
+      {
+        id: "2",
+        password: "1234",
+        date: "2026. 5. 29 오전",
+        className: "A",
+        group: "4조",
+        name: "이시원",
+        score: "5",
+        reflection: "사인법칙과 코사인법칙을 활용하여 변형하는 식을 세워보고 여러가지 식으로 문제를 풀수 있게 되었습니다.",
+        aiOutput: "수학적 법칙의 구조적 연계를 기저로 한 공식 변형 능력이 탁월함. 사인법칙과 코사인법칙의 복합 조건 하에서 다양한 해결책과 대안식을 기안해 내며 기하 영역에 대한 수치적 해석력이 심화되었음을 스스로 입증해냄."
+      },
+      {
+        id: "3",
+        password: "1234",
+        date: "2026. 5. 29 오전",
+        className: "F",
+        group: "2조",
+        name: "길성욱",
+        score: "5",
+        reflection: "사인법칙을 활용하여 문제를 풀고 모르는 친구를 도와줌",
+        aiOutput: "삼각함수의 활용 문제에 완벽한 이해를 보이며 고난도 기하학 과제를 솔선하여 해결함. 소통 능력을 십분 발휘하여 협력 과정에서 동료들의 학습 어려움을 해소해주고 학업적 나눔을 실천하려는 타인 배려적 자세가 우수함."
+      },
+      {
+        id: "4",
+        password: "1234",
+        date: "2026. 5. 29 오전",
+        className: "F",
+        group: "6조",
+        name: "오세현",
+        score: "5",
+        reflection: "원의 넓이를 구하는 과정에서 삼각형의 각을 구해, 사인법칙을 이용하여 구했다.",
+        aiOutput: "원의 경계를 정의하는 외접원과 내접 삼각형의 상호 연계에 높은 직관력을 보임. 삼각비를 활용한 외접원 면적 계측 과정에서 내각을 측정하고 이를 사인법칙에 일치시키는 체계적인 논증을 통해 완성도 높게 답을 도출함."
+      },
+      {
+        id: "5",
+        password: "1234",
+        date: "2026. 5. 29 오전",
+        className: "F",
+        group: "3조",
+        name: "전서한",
+        score: "5",
+        reflection: "오늘 사인법칙을쓰고 삼각형이 어떤삼각형인지 증명을 해내며 발표하였고 완벽하게 증명해서 점수를 받았다",
+        aiOutput: "모둠의 발표자로서 주도성과 학업적 자신감을 극대화하여 보여준 뛰어난 역량가임. 사인법칙의 변 길이를 기하적 조건에 대입하여 명확하게 직각 및 이등변삼각형 유무를 시각화하여 논술했고, 발표력과 완성도가 동료들에게 큰 영감을 줌."
+      },
+      {
+        id: "6",
+        password: "1234",
+        date: "2026. 5. 29 오전",
+        className: "F",
+        group: "1조",
+        name: "박규태",
+        score: "5",
+        reflection: "삼각형의 내각과 코사인 값을 구하는 문제에서 사인법칙과 코사인법칙, 사인제곱 더하기 코사인제곱은 1임을 각각 적절히 활용하여 문제를 해결함.",
+        aiOutput: "복합 삼각함수의 식 변형과 논리 지각력이 비범함. 주어진 각도 정보와 길이비를 이용해 코사인 공식과 사인 유도식을 통합하는 상위 수학적 연결 메커니즘을 창출했으며, 문제의 본질을 단순화시켜 속도감 있고 무결하게 솔루션을 구축해냄."
+      }
+    ];
 
-<!-- ═══════════════════════════════════════
-     화면 3 · 면접 진행
-═══════════════════════════════════════ -->
-<div class="screen" id="sc-interview">
+    // 2. 인증 및 로그인 관련 상태 제어 함수
+    function switchLoginRole(role) {
+      const tabStudent = document.getElementById('tab-login-student');
+      const tabTeacher = document.getElementById('tab-login-teacher');
+      const formStudent = document.getElementById('form-login-student');
+      const formTeacher = document.getElementById('form-login-teacher');
 
-  <!-- 상단 헤더 -->
-  <div class="int-header">
-    <div class="int-meta">
-      <span class="badge badge-blue" id="badge-name">수험생</span>
-      <span class="badge badge-teal" id="badge-cat">계열</span>
-      <span class="badge badge-gold" id="badge-turn">Q0</span>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px">
-      <!-- 음성 모드 토글 -->
-      <div class="voice-toggle" id="voice-toggle" onclick="toggleVoiceMode()">
-        <div class="toggle-dot"></div>
-        <span class="toggle-label" id="toggle-label">음성 OFF</span>
-        <span>🎙️</span>
-      </div>
-      <button class="btn btn-ghost btn-sm" onclick="endSession()">종료</button>
-    </div>
-  </div>
-
-  <!-- 진행바 -->
-  <div class="prog-wrap">
-    <div class="prog-top">
-      <span id="prog-lbl">대화 진행 중</span>
-      <span id="prog-hint" style="color:var(--teal);font-size:.78rem">음성 모드: OFF</span>
-    </div>
-    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:5%"></div></div>
-  </div>
-
-  <!-- 채팅 창 -->
-  <div class="chat-window" id="chat-window"></div>
-
-  <!-- ── 음성 입력 패널 ── -->
-  <div class="voice-panel" id="voice-panel">
-    <div style="font-size:.8rem;color:var(--gray2)">면접관 질문이 끝나면 버튼을 눌러 답변하세요</div>
-    <div class="voice-bars" id="voice-bars">
-      <div class="vbar" style="height:60%"></div><div class="vbar" style="height:80%"></div>
-      <div class="vbar" style="height:100%"></div><div class="vbar" style="height:70%"></div>
-      <div class="vbar" style="height:85%"></div><div class="vbar" style="height:55%"></div>
-      <div class="vbar" style="height:90%"></div>
-    </div>
-    <button class="rec-ring-btn idle" id="rec-btn" onclick="toggleRec()">🎙️</button>
-    <div class="rec-status-text" id="rec-status">버튼을 눌러 답변 시작</div>
-    <div class="rec-transcript" id="rec-transcript" style="display:none"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-      <button class="btn btn-ghost btn-sm" id="voice-send-btn" onclick="sendVoiceAnswer()" disabled>✅ 답변 전송</button>
-      <button class="btn btn-ghost btn-sm" onclick="resetRec()">🔄 다시</button>
-      <button class="btn btn-ghost btn-sm" id="edit-rec-btn" onclick="editRecText()" disabled>✏️ 수정해서 보내기</button>
-    </div>
-  </div>
-
-  <!-- ── 텍스트 입력 패널 (음성 모드에서도 항상 사용 가능) ── -->
-  <div class="input-area" id="text-panel">
-    <div class="text-panel-label" id="text-panel-label">⌨️ 직접 입력</div>
-    <div class="text-panel">
-      <textarea id="chat-input" placeholder="답변을 입력하세요… (Shift+Enter 줄바꿈, Enter 전송)" rows="2" onkeydown="handleKey(event)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
-      <button class="btn btn-primary send-btn" onclick="sendText()" title="전송">➤</button>
-    </div>
-  </div>
-
-  <!-- 하단 컨트롤 -->
-  <div class="chat-controls">
-    <div class="ctrl-left">
-      <button class="btn btn-ghost btn-sm" id="prev-q-btn" onclick="prevQuestion()" disabled>⏮ 이전 질문</button>
-      <button class="btn btn-ghost btn-sm" onclick="replayLastQ()">🔊 다시 듣기</button>
-      <button class="btn btn-ghost btn-sm" onclick="skipQuestion()">⏭ 다음 질문</button>
-    </div>
-    <div class="ctrl-right">
-      <button class="btn btn-green btn-sm" onclick="goToResult()">📊 결과 보기</button>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════
-     화면 4 · 결과
-═══════════════════════════════════════ -->
-<div class="screen" id="sc-result">
-  <div style="text-align:center">
-    <div style="font-size:3rem;margin-bottom:10px">🏆</div>
-    <h1>면접 완료!</h1>
-    <p style="margin-top:6px;color:var(--gray2)">AI 면접관과의 대화 기록입니다</p>
-  </div>
-
-  <div class="result-stats">
-    <div class="rs-card"><div class="rs-num" id="rs-turns">0</div><div class="rs-lbl">총 질의응답</div></div>
-    <div class="rs-card"><div class="rs-num" id="rs-words">0</div><div class="rs-lbl">내 답변 단어 수</div></div>
-    <div class="rs-card"><div class="rs-num" id="rs-date">—</div><div class="rs-lbl">면접 일시</div></div>
-  </div>
-
-  <div id="final-report-box" class="card" style="display:none"></div>
-
-  <div style="width:100%;display:flex;flex-direction:column;gap:12px" id="result-list"></div>
-
-  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px">
-    <button class="btn btn-ghost" onclick="goTo('sc-lobby')">🏠 대기실</button>
-    <button class="btn btn-primary" onclick="saveToSheets()">💾 Sheets 저장</button>
-    <button class="btn btn-gold" onclick="downloadReport()">📥 결과지 다운로드</button>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════ -->
-<script>
-// ══════════════════════════════════════
-//  앱 상태
-// ══════════════════════════════════════
-const S = {
-  name       : '',
-  category   : '',
-  srcText    : '',
-  level      : 'normal',
-  lang       : 'ko',   // 한국어 면접만 지원 (영어 옵션 제거됨)
-  ttsRate    : 1.05,
-  ttsPitch   : 1.25,   // 기본값을 밝고 경쾌한 톤으로 설정 (1.0이 표준, 높을수록 명랑한 느낌)
-  ttsVoice   : '',
-  prepTime   : 5,
-  recLimit   : 10,    // 답변 녹음 자동 종료 시간(초), 기본 10초
-  silenceTolerance: 8, // 짧은 침묵 시 자동으로 이어듣기를 허용하는 시간(초)
-
-  voiceMode  : false,
-  isRecording: false,
-  recognition: null,
-  recText    : '',
-
-  history    : [],   // Claude 대화 히스토리
-  turns      : [],   // {q, a} 저장용
-  turnCount  : 0,
-  lastQ      : '',   // 마지막 면접관 질문 (TTS 재생용)
-  isSpeaking : false,
-  currentTTSUtt: null,
-};
-
-// ══════════════════════════════════════
-//  화면 전환
-// ══════════════════════════════════════
-function goTo(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// ══════════════════════════════════════
-//  TTS 초기화
-// ══════════════════════════════════════
-function initVoices() {
-  const voices = speechSynthesis.getVoices();
-  const sel = document.getElementById('tts-voice');
-  sel.innerHTML = '<option value="">기본 한국어</option>';
-  const koVoices = voices.filter(v => v.lang.startsWith('ko'));
-  (koVoices.length ? koVoices : voices.slice(0, 15)).forEach(v => {
-    const o = document.createElement('option');
-    o.value = v.name;
-    o.textContent = v.name + (v.lang !== 'ko-KR' ? ` (${v.lang})` : '');
-    sel.appendChild(o);
-  });
-  // 저장된 음성 선택값 복원
-  if (S._pendingVoice) {
-    const opt = Array.from(sel.options).find(o => o.value === S._pendingVoice);
-    if (opt) sel.value = S._pendingVoice;
-  }
-}
-speechSynthesis.onvoiceschanged = initVoices;
-window.addEventListener('load', initVoices);
-
-// ── TTS용 텍스트 정제: 특수문자·마크다운·이모지 제거 ──
-function cleanForTTS(text) {
-  if (!text) return '';
-  return text
-    // 마크다운 강조/코드 기호 제거
-    .replace(/[*_~`#>]+/g, '')
-    // 괄호류 및 특수 기호 (문장부호는 보존: . , ? ! 는 운율에 필요)
-    .replace(/[【】\[\]{}()「」『』<>=+|\\^~@$%&*_/]/g, ' ')
-    // 대시류(하이픈, en-dash, em-dash) 제거 — 어색한 발음/끊김 방지
-    .replace(/[-‐‑‒–—―]/g, ' ')
-    // 이모지 및 그림문자 제거 (서로게이트 페어 포함 광범위 유니코드 블록)
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}]/gu, '')
-    // 연속 공백 정리
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-}
-
-function speak(text, onEnd) {
-  speechSynthesis.cancel();
-  const cleanText = cleanForTTS(text);
-  const utt = new SpeechSynthesisUtterance(cleanText);
-  utt.lang  = 'ko-KR';
-  utt.rate  = S.ttsRate;
-  utt.pitch = S.ttsPitch;
-  const voices = speechSynthesis.getVoices();
-  const v = voices.find(x => x.name === S.ttsVoice);
-  if (v) utt.voice = v;
-  S.currentTTSUtt = utt;
-  S.isSpeaking = true;
-  utt.onend = () => { S.isSpeaking = false; if (onEnd) onEnd(); };
-  utt.onerror = () => { S.isSpeaking = false; if (onEnd) onEnd(); };
-  speechSynthesis.speak(utt);
-}
-
-function stopSpeak() {
-  speechSynthesis.cancel();
-  S.isSpeaking = false;
-}
-
-function testTTS() {
-  S.ttsRate  = parseFloat(document.getElementById('tts-rate').value);
-  S.ttsPitch = parseFloat(document.getElementById('tts-pitch').value);
-  S.ttsVoice = document.getElementById('tts-voice').value;
-  speak('안녕하세요. 면접을 시작하겠습니다. 준비되셨으면 답변해 주세요.');
-}
-
-// ══════════════════════════════════════
-//  자동 저장 / 불러오기 (localStorage)
-// ══════════════════════════════════════
-const STORAGE_KEY = 'interview_app_draft_v1';
-
-function autoSaveDraft() {
-  try {
-    const draft = {
-      name     : document.getElementById('lb-name').value,
-      category : document.getElementById('lb-cat').value,
-      srcText  : document.getElementById('src-text').value,
-      level    : document.getElementById('int-level').value,
-      ttsRate  : document.getElementById('tts-rate').value,
-      ttsPitch : document.getElementById('tts-pitch').value,
-      ttsVoice : document.getElementById('tts-voice').value,
-      prepTime : document.getElementById('prep-time').value,
-      recLimit : document.getElementById('rec-limit').value,
-      silenceTolerance: document.getElementById('silence-tolerance').value,
-      savedAt  : new Date().toISOString(),
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
-    return true;
-  } catch(e) {
-    return false; /* localStorage 사용 불가 또는 용량 초과 */
-  }
-}
-
-// 저장 버튼 클릭 시 호출 — 자동 저장과 동일한 로직이지만 결과를 토스트로 명확히 알림
-// (도메인이 다른 환경, 예: GAS 웹앱 ↔ GitHub Pages 에서는 localStorage가 서로 공유되지 않으므로
-//  사용자가 각 환경에서 한 번씩 직접 저장해야 함)
-function manualSaveDraft() {
-  const text = document.getElementById('src-text').value.trim();
-  if (!text) {
-    toast('⚠️ 저장할 학생부/자소서 내용을 먼저 입력해 주세요.');
-    return;
-  }
-  const success = autoSaveDraft();
-  if (success) {
-    document.getElementById('autosave-badge').style.display = 'block';
-    toast('💾 이 브라우저에 저장되었습니다. (다른 사이트 주소에서는 다시 저장해야 합니다)');
-  } else {
-    toast('❌ 저장에 실패했습니다. 브라우저 저장 공간을 확인해 주세요.');
-  }
-}
-
-function loadDraft() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    const d = JSON.parse(raw);
-
-    if (d.name)     document.getElementById('lb-name').value  = d.name;
-    if (d.category) document.getElementById('lb-cat').value   = d.category;
-    if (d.srcText)  document.getElementById('src-text').value = d.srcText;
-    if (d.level)    document.getElementById('int-level').value = d.level;
-    if (d.ttsRate)  {
-      document.getElementById('tts-rate').value = d.ttsRate;
-      document.getElementById('tts-rv').textContent = parseFloat(d.ttsRate).toFixed(2) + '×';
-    }
-    if (d.ttsPitch) {
-      document.getElementById('tts-pitch').value = d.ttsPitch;
-      document.getElementById('tts-pitch-rv').textContent = parseFloat(d.ttsPitch).toFixed(2);
-    }
-    if (d.prepTime) {
-      document.getElementById('prep-time').value = d.prepTime;
-      document.getElementById('prep-rv').textContent = d.prepTime + '초';
-    }
-    if (d.recLimit) {
-      document.getElementById('rec-limit').value = d.recLimit;
-      document.getElementById('rec-limit-rv').textContent = d.recLimit + '초';
-    }
-    if (d.silenceTolerance) {
-      document.getElementById('silence-tolerance').value = d.silenceTolerance;
-      document.getElementById('silence-tolerance-rv').textContent = d.silenceTolerance + '초';
-    }
-    // ttsVoice는 음성 목록 로드 후 적용 (initVoices에서 처리)
-    S._pendingVoice = d.ttsVoice || '';
-
-    updateSrcLen();
-    return !!(d.srcText && d.srcText.trim().length > 0);
-  } catch(e) { return false; }
-}
-
-function clearDraft() {
-  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
-}
-
-function confirmClearAll() {
-  if (!confirm('입력한 모든 자료와 설정을 지우고 새로 시작할까요?\n(이 작업은 되돌릴 수 없습니다)')) return;
-
-  document.getElementById('lb-name').value = '';
-  document.getElementById('lb-cat').value  = '이공·공학 계열';
-  document.getElementById('src-text').value = '';
-  document.getElementById('int-level').value = 'normal';
-  document.getElementById('tts-rate').value  = 1.05;
-  document.getElementById('tts-rv').textContent = '1.05×';
-  document.getElementById('tts-pitch').value = 1.25;
-  document.getElementById('tts-pitch-rv').textContent = '1.25';
-  document.getElementById('prep-time').value = 5;
-  document.getElementById('prep-rv').textContent = '5초';
-  document.getElementById('rec-limit').value = 10;
-  document.getElementById('rec-limit-rv').textContent = '10초';
-  document.getElementById('silence-tolerance').value = 8;
-  document.getElementById('silence-tolerance-rv').textContent = '8초';
-
-  updateSrcLen();
-  clearDraft();
-  document.getElementById('autosave-badge').style.display = 'none';
-  toast('🆕 새로 입력 준비 완료');
-}
-
-// ══════════════════════════════════════
-//  생기부 PDF 불러오기
-//  PDF.js로 텍스트 레이어를 추출. 스캔(이미지)된 PDF는 텍스트가 없어
-//  추출에 실패하니, 그 경우 사용자에게 직접 입력을 안내함.
-// ══════════════════════════════════════
-// 생기부 PDF에서 추출된 텍스트를 정제 — 문서 저장 과정에서 생기는
-// 특수기호(글머리 기호, 표 테두리선, 체크박스, 원문자, 화살표 등)를 제거
-// 하여 이후 Claude 프롬프트나 화면 표시에서 불필요한 기호가 섞이지 않도록 함
-function cleanExtractedText(text) {
-  if (!text) return '';
-  return text
-    // 글머리 기호류
-    .replace(/[•◦‣▪▫∙·]/g, '')
-    // 체크박스/선택 기호
-    .replace(/[☐☑☒✓✔✗✘□■]/g, '')
-    // 원문자 번호(①~⑳ 등)는 "1. " 형태로 변환해 의미는 보존
-    .replace(/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/g, m => {
-      const idx = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'.indexOf(m) + 1;
-      return idx + '. ';
-    })
-    // 표/박스 테두리 그리기 문자 (유니코드 Box Drawing, Block Elements)
-    .replace(/[\u2500-\u257F\u2580-\u259F]/g, '')
-    // 화살표류
-    .replace(/[→←↑↓⇒⇐⇑⇓▶▷◀◁▲▼]/g, '')
-    // 별표·물결 등 강조 특수기호 (문장 내 강조용으로 쓰인 것 제거, 수식의 * 등은 드묾)
-    .replace(/[※★☆♠♣♥♦]/g, '')
-    // 페이지 머리/꼬리에 흔한 구분선 문자 반복 (예: ───, ===, ***)
-    .replace(/[-=*_~]{3,}/g, '')
-    // 문서 변환 과정에서 생기는 깨진 공백류(전각 공백, zero-width space 등) 정리
-    .replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ')
-    // 연속 공백/빈 줄 정리
-    .replace(/[ \t]{2,}/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-async function handlePdfUpload(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  if (file.type !== 'application/pdf') {
-    toast('⚠️ PDF 파일만 업로드할 수 있습니다.');
-    event.target.value = '';
-    return;
-  }
-
-  const statusEl = document.getElementById('pdf-status');
-  statusEl.textContent = '📄 PDF 읽는 중…';
-  statusEl.style.color = 'var(--gray2)';
-
-  try {
-    if (typeof pdfjsLib === 'undefined') {
-      throw new Error('PDF 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
-    }
-    // PDF.js worker 경로 설정 (최초 1회만 필요하지만 매번 호출해도 무해함)
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-
-    let fullText = '';
-    for (let i = 1; i <= pdf.numPages; i++) {
-      statusEl.textContent = `📄 ${i}/${pdf.numPages}페이지 추출 중…`;
-      const page = await pdf.getPage(i);
-      const content = await page.getTextContent();
-      const pageText = content.items.map(item => item.str).join(' ');
-      fullText += pageText + '\n\n';
+      if (role === 'student') {
+        tabStudent.className = "py-2.5 text-sm font-bold rounded-lg flex-1 text-center bg-white text-indigo-700 shadow-sm transition";
+        tabTeacher.className = "py-2.5 text-sm font-bold rounded-lg flex-1 text-center text-slate-500 hover:text-slate-800 transition";
+        formStudent.classList.remove('hidden');
+        formTeacher.classList.add('hidden');
+      } else {
+        tabTeacher.className = "py-2.5 text-sm font-bold rounded-lg flex-1 text-center bg-white text-slate-900 shadow-sm transition";
+        tabStudent.className = "py-2.5 text-sm font-bold rounded-lg flex-1 text-center text-slate-500 hover:text-slate-800 transition";
+        formTeacher.classList.remove('hidden');
+        formStudent.classList.add('hidden');
+      }
     }
 
-    fullText = cleanExtractedText(fullText);
+    // 자체 커스텀 컨펌 모달 작동 함수
+    function showCustomConfirm(title, message, okCallback, isWarning = true) {
+      const modal = document.getElementById('custom-confirm-modal');
+      const modalBox = modal.querySelector('div');
+      const confirmIcon = document.getElementById('confirm-icon');
+      const confirmTitle = document.getElementById('confirm-title');
+      const confirmMsg = document.getElementById('confirm-message');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
 
-    if (fullText.length < 20) {
-      // 텍스트가 거의 없으면 스캔(이미지) PDF일 가능성이 높음
-      statusEl.textContent = '⚠️ 텍스트를 찾지 못했습니다 (스캔된 이미지 PDF일 수 있어요)';
-      statusEl.style.color = '#fca5a5';
-      toast('⚠️ 이 PDF는 텍스트 추출이 안 됩니다. 사진을 찍은 스캔 PDF는 지원하지 않아요. 내용을 직접 입력해 주세요.');
-      event.target.value = '';
-      return;
+      confirmTitle.textContent = title;
+      confirmMsg.textContent = message;
+      confirmIcon.textContent = isWarning ? "⚠️" : "💬";
+
+      if (isWarning) {
+        okBtn.className = "flex-1 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-sm font-semibold text-white transition";
+      } else {
+        okBtn.className = "flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-semibold text-white transition";
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modalBox.classList.remove('scale-95', 'opacity-0');
+      }, 10);
+
+      // 이벤트 바인딩
+      const handleOk = () => {
+        closeCustomConfirm();
+        if(okCallback) okCallback();
+      };
+      
+      const handleCancel = () => {
+        closeCustomConfirm();
+      };
+
+      okBtn.onclick = handleOk;
+      cancelBtn.onclick = handleCancel;
     }
 
-    const textarea = document.getElementById('src-text');
-    // 기존 입력 내용이 있으면 덮어쓸지 이어붙일지 확인
-    if (textarea.value.trim().length > 0) {
-      const append = confirm('이미 입력된 내용이 있습니다.\n\n확인 → PDF 내용을 기존 내용 뒤에 이어붙이기\n취소 → 기존 내용을 PDF 내용으로 교체');
-      textarea.value = append ? (textarea.value.trim() + '\n\n' + fullText) : fullText;
-    } else {
-      textarea.value = fullText;
+    function closeCustomConfirm() {
+      const modal = document.getElementById('custom-confirm-modal');
+      const modalBox = modal.querySelector('div');
+      modalBox.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 200);
     }
 
-    updateSrcLen();
-    autoSaveDraft();
+    // 자체 커스텀 프롬프트 모달 작동 함수
+    function showCustomPrompt(title, defaultValue, placeholder, okCallback) {
+      const modal = document.getElementById('custom-prompt-modal');
+      const promptTitle = document.getElementById('prompt-title');
+      const textarea = document.getElementById('prompt-textarea');
+      const okBtn = document.getElementById('prompt-ok-btn');
+      const cancelBtn = document.getElementById('prompt-cancel-btn');
 
-    statusEl.textContent = `✅ ${pdf.numPages}페이지에서 ${fullText.length.toLocaleString()}자 추출 완료`;
-    statusEl.style.color = '#86efac';
-    toast('✅ PDF 텍스트를 불러왔습니다. 내용을 확인하고 필요하면 다듬어 주세요.');
+      promptTitle.textContent = title;
+      textarea.value = defaultValue;
+      textarea.placeholder = placeholder;
 
-  } catch (e) {
-    statusEl.textContent = '❌ PDF 처리 실패';
-    statusEl.style.color = '#fca5a5';
-    toast('❌ PDF를 읽지 못했습니다: ' + e.message);
-  } finally {
-    event.target.value = ''; // 같은 파일을 다시 선택해도 onchange가 동작하도록 초기화
-  }
-}
+      modal.classList.remove('hidden');
 
-function updateSrcLen() {
-  document.getElementById('src-len').textContent =
-    document.getElementById('src-text').value.length + '자';
-}
+      okBtn.onclick = () => {
+        const val = textarea.value.trim();
+        modal.classList.add('hidden');
+        if(okCallback) okCallback(val);
+      };
 
-document.addEventListener('DOMContentLoaded', () => {
-  // 자동 저장 대상 필드들에 입력 이벤트 등록 (디바운스 적용)
-  let saveTimer = null;
-  const fieldIds = ['lb-name','lb-cat','src-text','int-level','tts-rate','tts-pitch','tts-voice','prep-time','rec-limit','silence-tolerance'];
-  fieldIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('input', () => {
-      if (id === 'src-text') updateSrcLen();
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(autoSaveDraft, 400);
-    });
-    el.addEventListener('change', () => {
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(autoSaveDraft, 200);
-    });
-  });
+      cancelBtn.onclick = () => {
+        modal.classList.add('hidden');
+      };
+    }
 
-  // 저장된 데이터 불러오기
-  const hadData = loadDraft();
-  if (hadData) {
-    document.getElementById('autosave-badge').style.display = 'block';
-  }
-});
+    // 학생 권한 로그인 처리
+    function handleStudentLogin(event) {
+      event.preventDefault();
+      const name = document.getElementById('login-student-name').value.trim();
+      const password = document.getElementById('login-student-pw').value.trim();
 
-// ══════════════════════════════════════
-//  면접 시작
-// ══════════════════════════════════════
-async function startSession() {
-  const src = document.getElementById('src-text').value.trim();
-  if (src.length < 50) { toast('📄 맞춤 질문을 위해 학생부/자소서 내용을 50자 이상 입력해 주세요.'); return; }
+      // 수합 데이터 중에서 이름, 비밀번호 대조
+      const student = studentsData.find(s => s.name === name);
 
-  S.name     = document.getElementById('lb-name').value.trim() || '수험생';
-  S.category = document.getElementById('lb-cat').value;
-  S.srcText  = src;
-  S.level    = document.getElementById('int-level').value;
-  S.ttsRate  = parseFloat(document.getElementById('tts-rate').value);
-  S.ttsPitch = parseFloat(document.getElementById('tts-pitch').value);
-  S.ttsVoice = document.getElementById('tts-voice').value;
-  S.prepTime = parseInt(document.getElementById('prep-time').value);
-  S.recLimit = parseInt(document.getElementById('rec-limit').value);
-  S.silenceTolerance = parseInt(document.getElementById('silence-tolerance').value);
+      if (student) {
+        if (student.password === password) {
+          currentUser = {
+            role: 'student',
+            name: student.name,
+            className: student.className,
+            group: student.group
+          };
+          sessionStorage.setItem('current_user_v10', JSON.stringify(currentUser));
+          enterApp();
+        } else {
+          showToast("비밀번호가 올바르지 않습니다.", "error");
+        }
+      } else {
+        showToast("일치하는 학생 이름이 존재하지 않습니다. 교사에게 등록을 요청하세요.", "warning");
+      }
+    }
 
-  S.history      = [];
-  S.turns        = [];
-  S.turnCount    = 0;
-  S.lastQ        = '';
-  S.voiceMode    = false;
-  S.questionLog  = [];   // 면접관이 한 모든 질문 누적 (이전 질문 탐색용)
-  S.qLogIdx      = -1;   // 현재 보고 있는 질문 인덱스 (-1 = 최신)
+    // 교사 권한 로그인 처리
+    function handleTeacherLogin(event) {
+      event.preventDefault();
+      const name = document.getElementById('login-teacher-name').value.trim();
+      const password = document.getElementById('login-teacher-pw').value.trim();
 
-  // UI 초기화
-  document.getElementById('chat-window').innerHTML = '';
-  document.getElementById('badge-name').textContent = S.name;
-  document.getElementById('badge-cat').textContent  = S.category;
-  document.getElementById('badge-turn').textContent = 'Q0';
-  setVoiceUI(false);
+      // 교사 기본 계정 대조 (선생님 / 1234)
+      if (name === "선생님" && password === "1234") {
+        currentUser = {
+          role: 'teacher',
+          name: "선생님"
+        };
+        sessionStorage.setItem('current_user_v10', JSON.stringify(currentUser));
+        enterApp();
+      } else {
+        showToast("교사 전용 자격 증명 정보가 틀렸습니다.", "error");
+      }
+    }
 
-  goTo('sc-interview');
+    // 로그아웃 수행
+    function handleLogout() {
+      sessionStorage.removeItem('current_user_v10');
+      currentUser = null;
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-overlay').classList.remove('hidden');
+      showToast("정상적으로 로그아웃 되었습니다.", "info");
+    }
 
-  // 첫 번째 Claude 메시지 (면접 시작)
-  const systemCtx = buildSystemPrompt();
-  await sendToClaude('면접을 시작해 주세요. 첫 번째 질문을 해주세요.', systemCtx);
-}
+    // 메인 앱 뷰 진입
+    function enterApp() {
+      if (!currentUser) return;
 
-function buildSystemPrompt() {
-  const levelMap = {
-    gentle: '친절하고 격려하는 톤. Level 1(사실 확인) 위주로 진행하고 Level 2는 가볍게만 시도.',
-    normal: '진지하고 전문적인 실전 면접 톤. Level 1→2→3을 순차적으로 진행.',
-    strict: '날카롭고 심층적인 톤. Level 2, 3 비중을 높이고 답변의 논리적 허점을 적극적으로 파고듦.',
-  };
+      document.getElementById('login-overlay').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
 
-  // 소스 자료는 3000자로 제한해 응답 속도 향상 (핵심 정보는 보통 앞부분에 집중됨)
-  return `당신은 2028학년도 서울대학교 역량평가 면접관입니다. 지원자: ${S.name} (${S.category}).
+      const userDesc = document.getElementById('header-user-status');
+      const teacherControls = document.getElementById('teacher-header-controls');
+      const batchAiBtn = document.getElementById('btn-batch-ai');
+      const panelFilter = document.getElementById('panel-filter');
+      const panelExport = document.getElementById('panel-export');
+      
+      const formNameInput = document.getElementById('new-name');
+      const formClassInput = document.getElementById('new-class');
+      const formGroupInput = document.getElementById('new-group');
+      const teacherOnlyFields = document.getElementById('teacher-only-add-fields');
+      const addEvalTitle = document.getElementById('add-eval-title');
 
-[소스자료 - 학생부/자소서]
-${S.srcText.slice(0, 3000)}
+      if (currentUser.role === 'teacher') {
+        // 1. 교사 모드 가동
+        userDesc.textContent = "교사 권한 활성화 (선생님 접속 중)";
+        teacherControls.classList.remove('hidden');
+        batchAiBtn.classList.remove('hidden');
+        panelFilter.classList.remove('hidden');
+        panelExport.classList.remove('hidden');
+        
+        // 입력 폼 언락
+        formNameInput.disabled = false;
+        formClassInput.disabled = false;
+        formGroupInput.disabled = false;
+        teacherOnlyFields.classList.remove('hidden');
+        addEvalTitle.textContent = "✍️ 개별 자기평가지 추가";
 
-[면접의 본질]
-이 면접은 정답을 맞히는 시험이 아니라, 학생부에 기록된 활동이 진짜 본인의 사고 과정에서 나온 것인지, 그리고 그 사고가 얼마나 깊은지를 확인하는 자리입니다. 표면적 사실 나열이 아니라 "왜 그 호기심에서 출발했는지", "탐구 과정에서 새롭게 알게 된 점", "한계를 어떻게 인식했는지"를 끌어내야 합니다.
+        // 전체 학생 통계 가시화
+        document.getElementById('stat-title-1').textContent = "총 등록 학생수";
+        document.getElementById('stat-title-2').textContent = "평균 자기평가 점수";
+        document.getElementById('stat-title-3').textContent = "과세특 생성 대기";
+        document.getElementById('stat-title-4').textContent = "과세특 완료";
 
-[질문 설계 원칙 - 3단계 심화 모델]
-하나의 활동을 골라 다음 순서로 점진적으로 심화하십시오. 한 단계에서 충분한 답이 나오면 다음 단계로, 답이 부실하면 같은 단계에서 더 캐묻습니다.
+      } else {
+        // 2. 학생 모드 가동 (보안 및 조희 범위 격리, 학번 제거)
+        userDesc.textContent = `${currentUser.name} 학생 전용 화면`;
+        teacherControls.classList.add('hidden');
+        batchAiBtn.classList.add('hidden');
+        panelFilter.classList.add('hidden');
+        panelExport.classList.add('hidden');
+        
+        // 학생 인적사항 입력란 잠금(오입력 방지)
+        formNameInput.value = currentUser.name;
+        formClassInput.value = currentUser.className;
+        formGroupInput.value = currentUser.group;
+        formNameInput.disabled = true;
+        formClassInput.disabled = true;
+        formGroupInput.disabled = true;
+        teacherOnlyFields.classList.add('hidden');
+        addEvalTitle.textContent = "✍️ 나의 새로운 성찰일지 제출";
 
-1단계 Foundational (사실 확인): "이 활동을 왜, 어떻게 했나요?" / "어떤 역할을 맡았나요?"
-2단계 Deepening (심화 탐구): "어떤 어려움이 있었고 어떻게 해결했나요?" / "활동을 통해 생각이나 관점이 어떻게 변했나요?"
-3단계 Expansion (확장 적용): "이 경험의 교훈을 다른 문제에 적용한다면?" / "본인이 내린 결론의 한계는 무엇인가요?"
+        // 학생 개인 통계 표시
+        document.getElementById('stat-title-1').textContent = "기록된 나의 성찰 수";
+        document.getElementById('stat-title-2').textContent = "나의 평균 평가점수";
+        document.getElementById('stat-title-3').textContent = "가공 대기안";
+        document.getElementById('stat-title-4').textContent = "과세특 가공 완료";
+      }
 
-[탐침질문 기법 - 답변이 부실하거나 더 깊이 파고들 때 활용]
-- 설명요구: "그 근거를 좀 더 구체적으로 설명해 주시겠어요?"
-- 조건 바꾸기: "만약 조건이 ~로 바뀐다면 결과는 어떻게 달라질까요?"
-- 오류 발견 유도: "이 설명에 한계나 빈틈은 없을까요?"
-- 일반화: "이 결론을 다른 상황에도 일반화할 수 있을까요?"
-- 현실 연결: "실생활에서는 어떤 사례로 나타날까요?"
-- 경험 질문: "이와 관련해 직접 겪은 경험이 있나요?"
+      initApp();
+    }
 
-[평가 역량 - 질문할 때마다 1~2개 역량을 염두에 두되 직접 언급하지 않음]
-종합적 사고(분석·추론) / 창의적 사고(융합·발상) / 지식탐구(깊이 있는 이해) / 협력적 소통(타인 관점 존중·표현) / 공동체(개방성·사회적 가치관) / 자기관리(자기주도성·성찰)
+    // 3. 앱 초기화 및 화면 렌더링
+    function initApp() {
+      // 로컬 스토리지에 학생 데이터 보존 여부 재검증
+      const saved = localStorage.getItem('smart_self_eval_data');
+      if (saved) {
+        try {
+          studentsData = JSON.parse(saved);
+        } catch(e) {
+          studentsData = JSON.parse(JSON.stringify(demoData));
+        }
+      } else {
+        studentsData = JSON.parse(JSON.stringify(demoData));
+      }
 
-[좋은 답변과 부족한 답변의 차이 - 면접관으로서 판단 기준]
-부족한 답변: 단순 현상 나열, "보람을 느꼈다" 같은 추상적 소감, 암기한 듯한 정형화된 문구
-좋은 답변: 구체적 의문 제기("왜 다르게 작동할까?"), 본인의 결론에 대한 한계 인식, 새로운 관점으로의 확장
-답변이 단순 나열형이면 탐침질문으로 더 깊이 끌어내고, 이미 비판적 사고가 드러나면 다음 단계나 다른 활동으로 넘어가십시오.
+      buildFilters();
+      applyFilters();
+      updateStats();
+    }
 
-[규칙]
-- ${levelMap[S.level] || levelMap.normal}
-- 한 번에 질문 1개만, 2~4문장 이내로 간결하게
-- 답변을 들은 후: 짧은 반응 → (필요시 탐침질문으로 같은 단계 심화) 또는 (다음 단계로 진행) 또는 (다른 활동으로 전환)
-- 학생부의 여러 활동 중 가장 구체적이고 깊이 탐구 가능한 1~2개를 선별해 집중하십시오. 모든 활동을 얕게 훑지 마십시오.
-- 면접 종료 시: "오늘 면접은 여기까지입니다. 수고하셨습니다."
-- 한국어로 진행.
-- 면접관 역할 유지, 불필요한 부연설명 금지, 정답을 알려주거나 평가 점수를 면접 중에 말하지 않음
-- 절대 금지: "학생부 내용이 없어서", "자료가 부족해서", "일반적인 질문을 드리겠습니다" 같은 표현 사용 금지. 제공된 소스자료를 반드시 바탕으로 질문을 구성할 것`;
-}
+    // 통계 업데이트
+    function updateStats() {
+      let filteredData = [];
+      if (currentUser.role === 'student') {
+        filteredData = studentsData.filter(s => s.studentId === currentUser.studentId && s.name === currentUser.name);
+      } else {
+        filteredData = studentsData;
+      }
 
-// ══════════════════════════════════════
-//  Claude API 호출
-// ══════════════════════════════════════
-async function sendToClaude(userMessage, systemCtx) {
-  showLoading('면접관이 생각하고 있습니다…');
+      const total = filteredData.length;
+      document.getElementById('stat-total-students').textContent = `${total}건`;
 
-  // 타이핑 인디케이터 추가
-  const typingId = 'typing-' + Date.now();
-  appendBubble('interviewer', `<div class="typing-dots"><span></span><span></span><span></span></div>`, typingId, false);
+      let sum = 0;
+      let completedCount = 0;
+      filteredData.forEach(s => {
+        sum += parseFloat(s.score) || 0;
+        if (s.aiOutput && s.aiOutput.trim() !== "") {
+          completedCount++;
+        }
+      });
+      const avg = total > 0 ? (sum / total).toFixed(1) : "0.0";
+      document.getElementById('stat-avg-score').textContent = `${avg} / 5.0`;
 
-  try {
-    const res = await gasCall('chat', {
-      history  : S.history,   // [{role:'user'|'assistant', content:'...'}]
-      message  : userMessage,
-      systemCtx: systemCtx || S.systemCtx || '',
-    });
+      document.getElementById('stat-pending-ai').textContent = `${total - completedCount}건`;
+      document.getElementById('stat-completed-ai').textContent = `${completedCount}건`;
+    }
 
-    // 타이핑 제거
-    const typingEl = document.getElementById(typingId);
-    if (typingEl) typingEl.remove();
-
-    hideLoading();
-
-    if (!res.ok) throw new Error(res.error);
-
-    const reply = res.data.reply;
-    S.lastQ = reply;
-    S.questionLog.push(reply);   // 이전 질문 탐색용 로그에 추가
-    S.qLogIdx = -1;               // 항상 최신 질문 보는 상태로 리셋
-    updatePrevBtnState();
-
-    // Claude 형식 히스토리 업데이트 (role: 'user' | 'assistant')
-    S.history.push({ role: 'user',      content: userMessage });
-    S.history.push({ role: 'assistant', content: reply });
-
-    // 말풍선 추가
-    const bubbleId = 'b-' + Date.now();
-    appendBubble('interviewer', escHtml(reply), bubbleId, true);
-
-    // 진행 상태 업데이트
-    S.turnCount++;
-    updateProgress();
-
-    // 음성 모드: TTS 자동 재생 → 준비시간 후 녹음 활성화
-    if (S.voiceMode) {
-      setRecBtn('ready');
-      document.getElementById('rec-status').textContent = '질문을 읽는 중…';
-      speak(reply, () => {
-        // prepTime 대기 후 녹음 대기
-        const pt = S.prepTime;
-        let c = pt;
-        document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
-        const iv = setInterval(() => {
-          c--;
-          if (c <= 0) {
-            clearInterval(iv);
-            startRec();
-          } else {
-            document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
-          }
-        }, 1000);
+    // 비상 저장소 강제 청소 커스텀 다이얼로그 호출
+    function triggerStorageClearConfirm() {
+      showCustomConfirm("저장소 완전 초기화", "정말 브라우저에 누적된 학생 데이터와 과세특 가공 문안을 전체 초기화하시겠습니까?", () => {
+        localStorage.removeItem('smart_self_eval_data');
+        studentsData = JSON.parse(JSON.stringify(demoData));
+        initApp();
+        showToast("브라우저 로컬 데이터베이스가 초기 복원되었습니다.", "warning");
       });
     }
 
-  } catch (e) {
-    const typingEl = document.getElementById(typingId);
-    if (typingEl) typingEl.remove();
-    hideLoading();
-    appendBubble('interviewer', '⚠️ 오류: ' + e.message, null, false);
-  }
-}
+    // 필터 선택 옵션 빌드 (교사 전용)
+    function buildFilters() {
+      const filterClass = document.getElementById('filter-class');
+      const filterGroup = document.getElementById('filter-group');
 
-// ══════════════════════════════════════
-//  사용자 메시지 전송 (텍스트)
-// ══════════════════════════════════════
-function handleKey(e) {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
-}
+      filterClass.innerHTML = '<option value="ALL">전체 학급</option>';
+      filterGroup.innerHTML = '<option value="ALL">전체 조</option>';
 
-async function sendText() {
-  const inp = document.getElementById('chat-input');
-  const msg = inp.value.trim();
-  if (!msg) return;
-  inp.value = '';
-  inp.style.height = 'auto';
-  submitAnswer(msg);
-}
+      const classes = new Set();
+      const groups = new Set();
 
-function submitAnswer(text) {
-  // 사용자 말풍선
-  appendBubble('user', escHtml(text), null, false);
+      studentsData.forEach(student => {
+        if (student.className) classes.add(student.className.trim());
+        if (student.group) groups.add(student.group.trim());
+      });
 
-  // turns 저장 (평가 결과는 비동기로 채워짐)
-  const qPair = { q: S.lastQ, a: text, evaluating: true };
-  S.turns.push(qPair);
+      Array.from(classes).sort().forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = `${c}학급`;
+        filterClass.appendChild(opt);
+      });
 
-  // Claude 전송 (면접 흐름은 평가를 기다리지 않고 바로 진행)
-  sendToClaude(text);
-
-  // 답변 평가는 백그라운드에서 별도 호출 (면접 진행 속도에 영향 없음)
-  evaluateTurn(qPair);
-}
-
-// 답변 직후 즉석 평가 — A/B 비교 기준(나열형/확장형)으로 판단
-async function evaluateTurn(qPair) {
-  try {
-    const res = await gasCall('evaluateAnswer', {
-      question: qPair.q,
-      answer  : qPair.a,
-      category: S.category,
-    });
-    if (res.ok) {
-      qPair.evalType      = res.data.type || '';
-      qPair.strength      = res.data.strength || '';
-      qPair.improve       = res.data.improve || '';
-      qPair.competency    = res.data.primary_competency || '';
+      Array.from(groups).sort((a,b) => parseInt(a) - parseInt(b)).forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        filterGroup.appendChild(opt);
+      });
     }
-  } catch (e) {
-    // 평가 실패는 면접 진행에 영향을 주지 않도록 조용히 무시
-  } finally {
-    qPair.evaluating = false;
-  }
-}
 
-// ══════════════════════════════════════
-//  음성 모드 토글
-// ══════════════════════════════════════
-function toggleVoiceMode() {
-  S.voiceMode = !S.voiceMode;
-  setVoiceUI(S.voiceMode);
-  toast(S.voiceMode ? '🎙️ 음성 모드 ON — 질문이 자동으로 읽힙니다' : '⌨️ 텍스트 모드로 전환');
-}
+    function applyFilters() {
+      let filtered = [];
 
-function setVoiceUI(on) {
-  const toggle  = document.getElementById('voice-toggle');
-  const label   = document.getElementById('toggle-label');
-  const vpanel  = document.getElementById('voice-panel');
-  const tpanel  = document.getElementById('text-panel');
-  const hint    = document.getElementById('prog-hint');
+      if (currentUser && currentUser.role === 'student') {
+        // 학생 본인의 데이터만 완벽하게 걸러내어 조회 허가 (이름으로 매칭)
+        filtered = studentsData.filter(student => student.name === currentUser.name);
+        document.getElementById('date-view-desc').textContent = "제출된 나의 수행 성찰 및 수학 과세특 교안을 실시간 조회합니다.";
+      } else {
+        // 교사는 필터링 규칙 수행
+        const nameSearch = document.getElementById('search-name').value.trim().toLowerCase();
+        const classSelect = document.getElementById('filter-class').value;
+        const groupSelect = document.getElementById('filter-group').value;
 
-  toggle.classList.toggle('on', on);
-  label.textContent = on ? '음성 ON' : '음성 OFF';
-  vpanel.classList.toggle('show', on);
-  // 음성 모드여도 직접 입력은 항상 사용 가능 (음성 인식 실패 시 대안)
-  tpanel.style.display = 'flex';
-  hint.textContent = on ? '🎙️ 음성 모드 활성' : '⌨️ 텍스트 모드';
-  hint.style.color = on ? 'var(--teal)' : 'var(--gray2)';
+        filtered = studentsData.filter(student => {
+          const matchesName = student.name.toLowerCase().includes(nameSearch);
+          const matchesClass = classSelect === "ALL" || student.className === classSelect;
+          const matchesGroup = groupSelect === "ALL" || student.group === groupSelect;
+          return matchesName && matchesClass && matchesGroup;
+        });
+        document.getElementById('date-view-desc').textContent = "날짜별 성찰기록을 조회하고 수학 과세특 생활기록부 문장으로 다듬으세요.";
+      }
 
-  if (!on) { stopRec(); stopSpeak(); }
-}
-
-// ══════════════════════════════════════
-//  녹음 컨트롤
-//  [v1.1 수정사항]
-//  1) 모바일 브라우저의 조기 종료(no-speech 타임아웃 등) 대응:
-//     사용자가 직접 멈추지 않은 상태(onend)가 오면 자동으로
-//     새 인식 세션을 만들어 이어붙임 → 답변 도중 끊기지 않음
-//  2) 중복 입력 방지: 직전에 추가한 final 조각과 동일한 내용이
-//     다시 들어오면 누적하지 않고 건너뜀
-// ══════════════════════════════════════
-function toggleRec() {
-  if (S._recStopping) return;       // "마무리 중" 상태에서 중복 클릭 무시
-  if (S.isRecording) stopRec();
-  else startRec();
-}
-
-function startRec() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    toast('⚠️ 이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력을 이용해 주세요.');
-    return;
-  }
-  if (S._recStopping) {
-    toast('이전 녹음을 정리하는 중입니다. 잠시 후 다시 시도해 주세요.');
-    return;
-  }
-  stopSpeak(); // TTS 중지
-
-  // 이전 인식 세션이 남아있다면 완전히 폐기 (콜백 무력화 후 강제 정리)
-  if (S.recognition) {
-    try {
-      S.recognition.onend = null;
-      S.recognition.onresult = null;
-      S.recognition.onerror = null;
-      S.recognition.abort();
-    } catch(e){}
-    S.recognition = null;
-  }
-
-  // 이미 인식된 텍스트가 있는 상태(직전 세션이 멈춘 뒤 버튼을 다시 누른 경우)라면
-  // 기존 텍스트를 유지한 채 이어서 듣는다. 완전히 새로 시작하려면 '다시' 버튼 사용.
-  const isResume = (S.recText || '').trim().length > 0;
-  if (!isResume) {
-    S._final              = '';
-    S._currentSessionFinal = '';
-  }
-  S._gotAnyResult       = false;
-  S._recEnded           = false;   // onend 발생 여부 추적 (타임아웃 중복 방지)
-  S._userStopped        = false;   // 사용자가 명시적으로 멈췄는지 여부 (자동 재시작 판단용)
-  S._silenceRestartCount = 0;      // 짧은 침묵으로 인한 자동 재시작 횟수(폭주 방지용 카운터)
-
-  createAndStartRecognition();
-
-  S.isRecording   = true;
-  S._recStopping  = false;
-
-  if (isResume) {
-    // 이어서 듣기: 기존 텍스트를 유지하고 transcript도 그대로 표시
-    S.recText = S._final.trim();
-    const rt = document.getElementById('rec-transcript');
-    rt.style.display = S.recText ? 'block' : 'none';
-    rt.textContent = S.recText;
-  } else {
-    S.recText = '';
-    document.getElementById('rec-transcript').style.display = 'none';
-    document.getElementById('rec-transcript').textContent = '';
-  }
-  document.getElementById('voice-send-btn').disabled = true;
-  document.getElementById('edit-rec-btn').disabled = true;
-  setRecBtn('recording');
-  document.getElementById('voice-bars').classList.add('active');
-  document.querySelectorAll('.vbar').forEach((b, i) => {
-    b.classList.add('anim');
-    b.style.animationDuration = (.35 + i * .04) + 's';
-    b.style.animationDelay   = (i * .05) + 's';
-  });
-
-  // 녹음 시간 카운트다운 — S.recLimit초 후 자동 종료 (이어서 녹음은 유지됨)
-  let remaining = S.recLimit || 10;
-  const statusEl = document.getElementById('rec-status');
-  statusEl.textContent = isResume
-    ? `이어서 듣는 중… (${remaining}초 후 자동 종료)`
-    : `듣고 있습니다… (${remaining}초 후 자동 종료)`;
-
-  // 기존 타이머 초기화
-  if (S._recTimer) clearInterval(S._recTimer);
-  S._recTimer = setInterval(() => {
-    if (!S.isRecording) { clearInterval(S._recTimer); return; }
-    remaining--;
-    if (remaining <= 0) {
-      clearInterval(S._recTimer);
-      statusEl.textContent = '⏱️ 녹음 시간 종료 — 전송하거나 버튼을 눌러 이어서 녹음하세요';
-      stopRec();
-    } else {
-      statusEl.textContent = S._currentSessionFinal || S._final
-        ? `이어서 듣는 중… (${remaining}초 후 자동 종료)`
-        : `듣고 있습니다… (${remaining}초 후 자동 종료)`;
+      renderGroupedCards(filtered);
     }
-  }, 1000);
-}
 
-// 인식 세션 생성 및 시작 (조기 종료 시 재호출되어 이어붙이는 역할도 겸함)
-function createAndStartRecognition() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const recog = new SR();
-  S.recognition = recog;
-  recog.lang = 'ko-KR';
-  recog.continuous = true;
-  recog.interimResults = false;   // 중간(미확정) 결과를 끔 — 중복 누적의 근본 원인 제거
-  recog.maxAlternatives = 1;
+    // 날짜별 아코디언 그룹 렌더링
+    function renderGroupedCards(dataList) {
+      const container = document.getElementById('date-group-container');
+      const noDataAlert = document.getElementById('no-data-alert');
+      container.innerHTML = "";
 
-  // 마지막으로 음성이 감지된 시각 — 짧은 침묵 자동 이어듣기 판단 기준
-  S._lastActivity = Date.now();
+      if (dataList.length === 0) {
+        noDataAlert.classList.remove('hidden');
+        return;
+      } else {
+        noDataAlert.classList.add('hidden');
+      }
 
-  recog.onresult = e => {
-    // interimResults=false 이므로 들어오는 모든 result는 final
-    let newFinal = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      newFinal += e.results[i][0].transcript;
+      const groups = {};
+      dataList.forEach(student => {
+        const dateKey = student.date || "기타 미지정 날짜";
+        if (!groups[dateKey]) {
+          groups[dateKey] = [];
+        }
+        groups[dateKey].push(student);
+      });
+
+      Object.keys(groups).sort().forEach(date => {
+        const list = groups[date];
+        const groupDiv = document.createElement('div');
+        groupDiv.className = "bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-sm";
+        const safeDateId = date.replace(/[^a-zA-Z0-9기-하-ㅢ가-힣]/g, '-');
+
+        groupDiv.innerHTML = `
+          <div class="bg-slate-100 px-4 py-3 flex justify-between items-center border-b border-slate-200 cursor-pointer hover:bg-slate-150 transition" onclick="toggleAccordion('${date}')">
+            <div class="flex items-center gap-2">
+              <span class="text-indigo-600 font-bold">📅</span>
+              <span class="font-bold text-slate-800 text-sm sm:text-base">${date}</span>
+              <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full text-xs font-semibold">${list.length}건 기록</span>
+            </div>
+            <span id="arrow-${safeDateId}" class="text-slate-400 font-bold text-xs transform transition-transform duration-200">▼</span>
+          </div>
+          <div id="content-${safeDateId}" class="p-4 space-y-4"></div>
+        `;
+
+        const contentDiv = groupDiv.querySelector(`#content-${safeDateId}`);
+
+        list.forEach(student => {
+          const card = document.createElement('div');
+          card.className = "bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4 relative hover:shadow-md transition-all";
+          
+          let starHtml = "";
+          const scoreInt = parseInt(student.score) || 5;
+          for(let i=1; i<=5; i++) {
+            starHtml += i <= scoreInt ? `<span class="text-amber-400 text-sm">★</span>` : `<span class="text-slate-200 text-sm">★</span>`;
+          }
+
+          // 역할에 따른 개별 제어 버튼 노출 유무 제어 (학번 출력란 삭제)
+          const isTeacher = currentUser && currentUser.role === 'teacher';
+          
+          card.innerHTML = `
+            <div class="flex flex-col sm:flex-row justify-between items-start gap-2 border-b border-slate-100 pb-2">
+              <div>
+                <span class="text-xs text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded mr-1">${student.className}학급 ${student.group}</span>
+                <span class="font-bold text-slate-900 text-base">${student.name}</span>
+              </div>
+              <div class="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-lg">
+                <span class="text-xs font-semibold text-slate-500">자기평가:</span>
+                <div class="flex">${starHtml}</div>
+                <span class="text-xs font-bold text-slate-700">(${student.score}점)</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-100 flex flex-col justify-between">
+                <div>
+                  <h4 class="text-xs font-bold text-slate-500 mb-1 flex items-center gap-1">
+                    <span>📝 제출 성찰 내용</span>
+                  </h4>
+                  <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">${student.reflection}</p>
+                </div>
+                <div class="mt-4 flex justify-end">
+                  <button onclick="triggerReflectionEdit('${student.id}')" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">
+                    ✍️ 성찰 수정
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-indigo-50/50 p-3.5 rounded-lg border border-indigo-100/70 flex flex-col justify-between">
+                <div>
+                  <h4 class="text-xs font-bold text-indigo-700 mb-1 flex items-center gap-1 justify-between">
+                    <span>🤖 생활기록부용 과세특 추천</span>
+                    ${student.aiOutput ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 rounded-full">완료</span>' : '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 rounded-full">미생성</span>'}
+                  </h4>
+                  <div class="text-sm text-slate-800 leading-relaxed min-h-[60px]" id="ai-text-container-${student.id}">
+                    ${student.aiOutput ? `<p class="whitespace-pre-wrap font-medium">${student.aiOutput}</p>` : `<p class="text-slate-400 italic text-xs py-4 text-center">교사의 변환 처리를 기다리는 중입니다.</p>`}
+                  </div>
+                </div>
+                
+                <div class="mt-4 pt-3 border-t border-indigo-100/50 flex justify-between items-center gap-2">
+                  <button onclick="copyToClipboard('${student.id}')" ${!student.aiOutput ? 'disabled' : ''} class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 text-white disabled:text-slate-400 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                    📋 생기부 복사
+                  </button>
+                  <div class="flex gap-1.5 ${isTeacher ? '' : 'hidden'}">
+                    ${student.aiOutput ? `
+                      <button onclick="triggerAITextEdit('${student.id}')" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 rounded-lg text-xs font-semibold transition">
+                        수정
+                      </button>
+                    ` : ''}
+                    <button id="btn-ai-gen-${student.id}" onclick="generateAIPassage('${student.id}')" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1">
+                      🪄 AI 다듬기
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 교사만 가능한 성찰기록 제거 버튼 -->
+            <button onclick="triggerStudentDelete('${student.id}')" class="absolute top-2 right-2 text-slate-300 hover:text-rose-500 transition-colors p-1 ${isTeacher ? '' : 'hidden'}" title="기록 삭제">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+          `;
+
+          contentDiv.appendChild(card);
+        });
+
+        container.appendChild(groupDiv);
+      });
     }
-    const trimmed = newFinal.trim();
-    if (trimmed) {
-      // 직전에 화면에 표시한 전체 문장과 정확히 같으면 무시
-      const prevTrimmed = (S._final + S._currentSessionFinal).trim();
-      if (trimmed !== prevTrimmed) {
-        S._currentSessionFinal = newFinal;
+
+    function handleAddEval(event) {
+      event.preventDefault();
+
+      const newDate = document.getElementById('new-date').value.trim();
+      let name = "";
+      let className = "";
+      let group = "";
+      let password = "1234";
+
+      if (currentUser.role === 'student') {
+        // 학생 접속 시, 본인 계정 정보 고정 탈취 방지 고정
+        name = currentUser.name;
+        className = currentUser.className;
+        group = currentUser.group;
+      } else {
+        // 교사 접속 시 전용 대입
+        name = document.getElementById('new-name').value.trim();
+        className = document.getElementById('new-class').value.trim().toUpperCase();
+        const rawGroup = document.getElementById('new-group').value.trim();
+        group = rawGroup.includes('조') ? rawGroup : `${rawGroup}조`;
+        password = document.getElementById('new-student-pw').value.trim() || "1234";
+      }
+
+      const score = document.getElementById('new-score').value;
+      const reflection = document.getElementById('new-reflection').value.trim();
+
+      const newRecord = {
+        id: crypto.randomUUID(),
+        password,
+        date: newDate,
+        className,
+        group,
+        name,
+        score,
+        reflection,
+        aiOutput: ""
+      };
+
+      studentsData.push(newRecord);
+      saveToStorage();
+      initApp();
+
+      if (currentUser.role !== 'student') {
+        document.getElementById('new-name').value = "";
+        document.getElementById('new-student-pw').value = "";
+      }
+      document.getElementById('new-reflection').value = "";
+
+      showToast("성찰기록지가 정상 제출되었습니다.", "success");
+    }
+
+    // 1. 학생 성찰 기록 제거
+    function triggerStudentDelete(id) {
+      const target = studentsData.find(s => s.id === id);
+      if(!target) return;
+
+      showCustomConfirm("성찰 기록지 제거", `정말 ${target.name} 학생의 이 성찰 기록지를 시스템에서 완전히 삭제하시겠습니까?`, () => {
+        studentsData = studentsData.filter(s => s.id !== id);
+        saveToStorage();
+        initApp();
+        showToast("삭제를 완료했습니다.", "warning");
+      });
+    }
+
+    // 2. 학생 원본 성찰 변경수정
+    function triggerReflectionEdit(id) {
+      const target = studentsData.find(s => s.id === id);
+      if(!target) return;
+
+      showCustomPrompt(`${target.name} 학생 원본 성찰 수정`, target.reflection, "성찰 내용을 입력해 주세요...", (newVal) => {
+        if(newVal) {
+          target.reflection = newVal;
+          saveToStorage();
+          initApp();
+          showToast("수행 성찰 내용이 성공적으로 수정되었습니다.", "success");
+        }
+      });
+    }
+
+    // 3. 교사 전용 AI 추천 문장 수동 조절
+    function triggerAITextEdit(id) {
+      const target = studentsData.find(s => s.id === id);
+      if(!target) return;
+
+      showCustomPrompt(`${target.name} 과세특 수정`, target.aiOutput, "과세특 서술형 텍스트를 입력하세요...", (newVal) => {
+        if(newVal !== null) {
+          target.aiOutput = newVal;
+          saveToStorage();
+          initApp();
+          showToast("과세특 교안이 완벽히 저장되었습니다.", "success");
+        }
+      });
+    }
+
+    // Gemini API 호출 래핑 핸들러
+    async function generateAIPassage(id) {
+      const target = studentsData.find(s => s.id === id);
+      if(!target) return;
+
+      const button = document.getElementById(`btn-ai-gen-${id}`);
+      const textContainer = document.getElementById(`ai-text-container-${id}`);
+
+      button.disabled = true;
+      button.innerHTML = `⚙️ 분석 중...`;
+      textContainer.innerHTML = `<p class="text-slate-400 italic text-xs animate-pulse">Gemini AI 모델이 수학적 서술형 문장으로 다듬고 있습니다...</p>`;
+
+      try {
+        const polishedText = await callGeminiAI(target);
+        target.aiOutput = polishedText;
+        saveToStorage();
+        
+        textContainer.innerHTML = `<p class="whitespace-pre-wrap font-medium">${polishedText}</p>`;
+        showToast(`${target.name} 학생 과세특 가공 완료!`, "success");
+      } catch (err) {
+        textContainer.innerHTML = `<p class="text-rose-500 font-semibold text-xs">오류 발생: ${err.message}</p>`;
+        showToast("연동 서버 통신 오류가 발생했습니다.", "error");
+      } finally {
+        button.disabled = false;
+        button.innerHTML = `🪄 AI 다듬기`;
+        initApp();
       }
     }
-    S._gotAnyResult = true;
-    S._lastActivity = Date.now();   // 음성이 감지될 때마다 갱신
 
-    S.recText = (S._final + S._currentSessionFinal).trim();
-    const rt = document.getElementById('rec-transcript');
-    rt.style.display = 'block';
-    rt.textContent = S.recText;
-    document.getElementById('voice-send-btn').disabled = S.recText.length < 1;
-    document.getElementById('edit-rec-btn').disabled = S.recText.length < 1;
-  };
+    // AI 과목 세특 변환 프롬프트 통제
+    async function callGeminiAI(student) {
+      const maxRetries = 4;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+      
+      const systemPrompt = `
+        당신은 고등학교 수학 교사 과세특 기술 전문가입니다. 
+        학생의 투박한 '성찰 내용'과 '점수'를 융합하여, NEIS(생활기록부)에 즉각 활용 가능한 학술적인 서술어 구조(~함, ~임, ~을 보여줌 등 명사형 종결)의 3인칭 문장을 150자 전후 단락으로 만드세요.
+        수학 원리(예: 사인/코사인법칙)와 활동 의지 및 성장이 반드시 포함되도록 압축 변환해야 하며, 어떤 잡담이나 학생 이름 수식어 없이 결과 텍스트만 반환하세요.
+      `;
 
-  recog.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      toast('🚫 마이크 권한이 거부되었습니다. 브라우저 설정에서 마이크 권한을 허용해 주세요.');
-      S._userStopped = true;
-    } else if (e.error === 'no-speech') {
-      // 무음은 흔히 발생 — 조용히 무시. onend에서 침묵 허용 시간 기준으로 재시작 여부 판단
-    } else if (e.error === 'network') {
-      toast('🌐 네트워크 오류로 음성 인식이 끊겼습니다. 직접 입력을 이용해 주세요.');
-      S._userStopped = true;
-    } else if (e.error !== 'aborted') {
-      toast('⚠️ 음성 인식 오류(' + e.error + '). 직접 입력을 이용해 주세요.');
-    }
-  };
+      const userPrompt = `이름: ${student.name} | 학급: ${student.className}학급 | 자기평가: ${student.score}/5점 | 성찰 내용: "${student.reflection}"`;
 
-  recog.onend = () => {
-    // 이번 세션에서 확정된 텍스트를 전체 누적본에 합침
-    if (S._currentSessionFinal) {
-      S._final += S._currentSessionFinal;
-      S._currentSessionFinal = '';
-    }
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
 
-    // 사용자가 직접 멈춘 경우가 아니라면, "답변 중 대기 허용 시간" 설정값과
-    // 마지막 음성 감지 이후 경과 시간을 비교해 짧은 침묵인지 판단한다.
-    // - 허용 시간 이내의 침묵 → 화면 변화 없이 조용히 인식을 이어감(끊김 없는 느낌)
-    // - 허용 시간을 초과한 침묵 → 답변이 끝난 것으로 보고 마무리 처리
-    if (S.isRecording && !S._userStopped) {
-      const elapsedMs = Date.now() - (S._lastActivity || Date.now());
-      const toleranceMs = (S.silenceTolerance || 8) * 1000;
-
-      // 재시작 폭주 방지용 안전장치 (버그로 인한 무한 반복 차단)
-      S._silenceRestartCount = (S._silenceRestartCount || 0) + 1;
-
-      if (elapsedMs < toleranceMs && S._silenceRestartCount < 60) {
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
-          createAndStartRecognition();
-          S.recognition.start();
-        } catch(e) {
-          S._recEnded = true;
-          finishRecUI();
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+          const result = await response.json();
+          const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) return rawText.trim();
+          throw new Error("비정상적인 응답 패킷 수령");
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          const delay = Math.pow(2, attempt - 1) * 1000;
+          await new Promise(resolve => setTimeout(resolve, delay));
         }
+      }
+    }
+
+    // 구글 독스 변환 파일 내보내기
+    function downloadAsDoc() {
+      const title = document.getElementById('export-title').value.trim() || '수학_과세특_최종지';
+      const htmlContent = buildExportReportHTML(title);
+      
+      const blob = new Blob(['\ufeff' + htmlContent], {
+        type: 'application/msword;charset=utf-8'
+      });
+      
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${title}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("구글독스 및 워드 가공용 파일이 다운로드되었습니다.", "success");
+    }
+
+    // 표 통째로 한글/구글시트 복사하기
+    function copyTableToClipboard() {
+      const shadowContainer = document.createElement('div');
+      shadowContainer.style.position = 'absolute';
+      shadowContainer.style.left = '-9999px';
+      shadowContainer.innerHTML = buildExportReportHTML("클립보드 임시", true);
+      document.body.appendChild(shadowContainer);
+
+      const range = document.createRange();
+      range.selectNode(shadowContainer.querySelector('table'));
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+
+      try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+          showToast("과세특 표 서식이 클립보드에 복사되었습니다. 한글이나 시트에 붙여넣으세요!", "success");
+        } else {
+          showToast("클립보드 권한이 현재 환경에서 제한되었습니다.", "error");
+        }
+      } catch (err) {
+        showToast("클립보드 복사 실행 중 예외 오류 발생", "error");
+      }
+
+      window.getSelection().removeAllRanges();
+      document.body.removeChild(shadowContainer);
+    }
+
+    // 아웃룩 연계 이메일 가상 시뮬레이션
+    function sendEmailSimulation() {
+    // Outlook 연계 이메일 가상 시뮬레이션 (학번 컬럼 제거)
+    function sendEmailSimulation() {
+      const email = document.getElementById('export-email').value.trim();
+      const title = document.getElementById('export-title').value.trim();
+
+      if (!email) {
+        showToast("수신할 이메일 주소를 입력해 주세요.", "warning");
         return;
       }
-    }
 
-    S._recEnded = true;
-    finishRecUI();
-  };
-
-  try {
-    recog.start();
-  } catch(e) {
-    toast('⚠️ 음성 인식을 시작할 수 없습니다. 직접 입력을 이용해 주세요.');
-  }
-}
-
-// 녹음 종료 후 UI 상태를 정리하는 공통 함수
-// (recognition.onend 가 정상 도착했을 때, 또는 타임아웃으로 강제 복구할 때 모두 사용)
-function finishRecUI() {
-  S.isRecording  = false;
-  S._recStopping = false;
-
-  const len = (S.recText || '').trim().length;
-  setRecBtn('ready');
-  document.getElementById('voice-bars').classList.remove('active');
-  document.querySelectorAll('.vbar').forEach(b => b.classList.remove('anim'));
-
-  if (len >= 1) {
-    document.getElementById('voice-send-btn').disabled = false;
-    document.getElementById('edit-rec-btn').disabled = false;
-    document.getElementById('rec-status').textContent = '녹음 완료 — 전송 버튼을 누르거나 아래에서 직접 수정하세요';
-  } else {
-    document.getElementById('voice-send-btn').disabled = true;
-    document.getElementById('edit-rec-btn').disabled = true;
-    document.getElementById('rec-status').textContent = '음성이 인식되지 않았습니다. 마이크에 가까이서 다시 시도하거나 직접 입력해 주세요';
-  }
-}
-
-function stopRec() {
-  if (!S.isRecording) return;
-  if (S._recTimer) { clearInterval(S._recTimer); S._recTimer = null; }
-  S.isRecording  = false;
-  S._recStopping = true;
-  S._userStopped = true;   // 사용자가 직접 멈춘 것임을 표시 → 자동 재시작 방지
-  document.getElementById('rec-status').textContent = '음성 인식 마무리 중…';
-  setRecBtn('ready');   // 버튼은 즉시 다시 누를 수 있는 모양으로 복귀
-
-  if (S.recognition) {
-    try { S.recognition.stop(); } catch(e){}
-  } else {
-    finishRecUI();
-    return;
-  }
-
-  // 안전장치: onend가 일정 시간 내 도착하지 않으면 강제로 상태 복구
-  // (모바일 브라우저 등에서 stop() 후 onend가 누락되는 경우 대비)
-  setTimeout(() => {
-    if (S._recStopping && !S._recEnded) {
-      try { S.recognition && S.recognition.abort(); } catch(e){}
-      S.recognition = null;
-      finishRecUI();
-      toast('⏱️ 음성 인식이 응답하지 않아 자동 복구했습니다. 다시 시도해 주세요.');
-    }
-  }, 2500);
-}
-
-function resetRec() {
-  if (S._recTimer) { clearInterval(S._recTimer); S._recTimer = null; }
-  if (S.recognition) {
-    try { S.recognition.onend = null; S.recognition.onresult = null; S.recognition.onerror = null; S.recognition.abort(); } catch(e){}
-    S.recognition = null;
-  }
-  S.isRecording  = false;
-  S._recStopping = false;
-  S._recEnded    = true;
-  S._userStopped = true;
-  S.recText = '';
-  S._final = '';
-  S._currentSessionFinal = '';
-  document.getElementById('rec-transcript').style.display = 'none';
-  document.getElementById('rec-transcript').textContent = '';
-  document.getElementById('voice-send-btn').disabled = true;
-  document.getElementById('edit-rec-btn').disabled = true;
-  setRecBtn('ready');
-  document.getElementById('rec-status').textContent = '버튼을 눌러 답변 시작 (또는 아래에 직접 입력)';
-  document.getElementById('voice-bars').classList.remove('active');
-  document.querySelectorAll('.vbar').forEach(b => b.classList.remove('anim'));
-}
-
-function setRecBtn(state) {
-  const btn = document.getElementById('rec-btn');
-  btn.className = 'rec-ring-btn ' + state;
-  btn.textContent = state === 'recording' ? '⏹️' : '🎙️';
-}
-
-// 인식된 음성 텍스트를 직접 입력창으로 복사해서 수정 후 전송할 수 있게 함
-function editRecText() {
-  const text = (S.recText || '').trim();
-  if (!text) return;
-  const inp = document.getElementById('chat-input');
-  inp.value = text;
-  inp.style.height = 'auto';
-  inp.style.height = inp.scrollHeight + 'px';
-  inp.focus();
-  resetRec();
-  toast('✏️ 직접 입력창에 옮겼습니다. 수정 후 전송하세요.');
-}
-
-async function sendVoiceAnswer() {
-  if (S.isRecording) {
-    stopRec();
-    // recognition.onend가 비동기로 도착할 시간을 확보
-    await new Promise(r => setTimeout(r, 500));
-  }
-  const text = (S.recText || '').trim();
-  if (!text) {
-    toast('음성 답변이 없습니다. 아래 직접 입력 칸을 이용해 주세요.');
-    return;
-  }
-  resetRec();
-  submitAnswer(text);
-}
-
-// ══════════════════════════════════════
-//  보조 기능
-// ══════════════════════════════════════
-function replayLastQ() {
-  // 현재 탐색 중인 질문(이전 질문 보기 상태 포함) 기준으로 읽기
-  const q = (S.qLogIdx >= 0) ? S.questionLog[S.qLogIdx] : S.lastQ;
-  if (!q) return;
-  speak(q);
-}
-
-function skipQuestion() {
-  submitAnswer('(이 질문은 넘어가겠습니다. 다음 질문을 해주세요.)');
-}
-
-// 이전 질문 보기: 채팅창에서 해당 질문 말풍선으로 스크롤 + 하이라이트
-// (새 질문 생성 없이 과거 질문을 다시 확인하는 기능)
-function prevQuestion() {
-  if (S.questionLog.length === 0) return;
-
-  // 최신 상태(-1)에서 누르면 마지막에서 두 번째 질문부터 탐색 시작
-  if (S.qLogIdx === -1) {
-    S.qLogIdx = S.questionLog.length - 2;
-  } else if (S.qLogIdx > 0) {
-    S.qLogIdx--;
-  }
-  if (S.qLogIdx < 0) S.qLogIdx = 0;
-
-  highlightQuestionBubble(S.qLogIdx);
-  updatePrevBtnState();
-  toast(`📜 ${S.qLogIdx + 1}번째 질문 (전체 ${S.questionLog.length}개 중)`);
-}
-
-function highlightQuestionBubble(logIdx) {
-  // 면접관 말풍선만 모아서 logIdx번째로 스크롤
-  const bubbles = document.querySelectorAll('.chat-window .bubble-interviewer');
-  const target  = bubbles[logIdx];
-  if (!target) return;
-
-  document.querySelectorAll('.bubble-interviewer').forEach(b => b.style.outline = 'none');
-  target.style.outline = '2px solid var(--gold)';
-  target.style.outlineOffset = '2px';
-  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-  setTimeout(() => { target.style.outline = 'none'; }, 2400);
-}
-
-function updatePrevBtnState() {
-  const btn = document.getElementById('prev-q-btn');
-  if (!btn) return;
-  // 질문이 2개 이상 쌓여야 "이전 질문"이 존재함
-  btn.disabled = S.questionLog.length < 2;
-}
-
-function endSession() {
-  stopSpeak(); stopRec();
-  if (confirm('면접을 종료하고 결과를 확인할까요?')) goToResult();
-}
-
-// ══════════════════════════════════════
-//  채팅 UI 헬퍼
-// ══════════════════════════════════════
-function appendBubble(role, html, id, showTts) {
-  const win  = document.getElementById('chat-window');
-  const wrap = document.createElement('div');
-  wrap.className = 'bubble bubble-' + role;
-  if (id) wrap.id = id;
-
-  const roleLabel = role === 'interviewer' ? '🤖 면접관' : '👤 ' + S.name;
-  let inner = `<div class="bubble-role">${roleLabel}</div>${html}`;
-
-  // 말풍선 내 "듣기" 버튼 없음 — 하단 "🔊 다시 듣기" 버튼으로 통일
-  wrap.innerHTML = inner;
-  win.appendChild(wrap);
-  win.scrollTop = win.scrollHeight;
-}
-
-function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-}
-
-function updateProgress() {
-  const pct = Math.min(95, S.turnCount * 10);
-  document.getElementById('prog-fill').style.width = pct + '%';
-  document.getElementById('badge-turn').textContent = 'Q' + Math.ceil(S.turnCount / 2);
-  document.getElementById('prog-lbl').textContent = `${S.turnCount}번 대화 진행 중`;
-}
-
-// ══════════════════════════════════════
-//  결과 화면
-// ══════════════════════════════════════
-async function goToResult() {
-  const qa = S.turns;
-  const totalWords = qa.reduce((s, t) => s + (t.a || '').split(/\s+/).length, 0);
-  const date = new Date().toLocaleDateString('ko-KR', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
-
-  document.getElementById('rs-turns').textContent = qa.length + '회';
-  document.getElementById('rs-words').textContent = totalWords + '단어';
-  document.getElementById('rs-date').textContent  = date;
-
-  goTo('sc-result');
-
-  // 아직 평가 중인 답변이 있으면 최대 5초까지 대기 (면접 흐름과 별개로 백그라운드 진행됨)
-  showLoading('답변 평가를 정리하고 있습니다…');
-  const waitStart = Date.now();
-  while (qa.some(t => t.evaluating) && Date.now() - waitStart < 5000) {
-    await new Promise(r => setTimeout(r, 300));
-  }
-  hideLoading();
-
-  renderResultList(qa);
-
-  // 종합 리포트 (역량 기반) — 답변이 1개 이상 있을 때만 호출
-  if (qa.length > 0) {
-    fetchFinalReport(qa);
-  }
-}
-
-function evalTypeBadge(type) {
-  if (type === '확장형') return { label: '비판적 확장형', cls: 'badge-green' };
-  if (type === '나열형') return { label: '단순 나열형', cls: 'badge-red' };
-  return null;
-}
-
-function renderResultList(qa) {
-  const list = document.getElementById('result-list');
-  list.innerHTML = '';
-  qa.forEach((t, i) => {
-    const div = document.createElement('div');
-    div.className = 'r-item';
-
-    const badge = evalTypeBadge(t.evalType);
-    const badgeHtml = badge
-      ? `<span class="badge ${badge.cls}" style="margin-left:6px">${badge.label}</span>`
-      : '';
-    const competencyHtml = t.competency
-      ? `<span class="badge badge-teal" style="margin-left:6px">${escHtml(t.competency)}</span>`
-      : '';
-
-    let feedbackHtml = '';
-    if (t.strength || t.improve) {
-      feedbackHtml = `
-        <div class="r-fb" style="display:flex;flex-direction:column;gap:4px">
-          ${t.strength ? `<span>✔ ${escHtml(t.strength)}</span>` : ''}
-          ${t.improve  ? `<span style="color:#fca5a5">△ ${escHtml(t.improve)}</span>` : ''}
-        </div>`;
-    }
-
-    div.innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="badge badge-blue">Q${i+1}</span>${badgeHtml}${competencyHtml}
-      </div>
-      <div class="r-q">${escHtml(t.q || '—')}</div>
-      <div class="r-a">${escHtml(t.a || '(답변 없음)')}</div>
-      ${feedbackHtml}
-    `;
-    list.appendChild(div);
-  });
-}
-
-// 면접 종료 후 6개 역량 기반 종합 리포트 호출
-async function fetchFinalReport(qa) {
-  const reportBox = document.getElementById('final-report-box');
-  reportBox.style.display = 'block';
-  reportBox.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
-
-  try {
-    const res = await gasCall('generateFinalReport', {
-      turns   : qa.map(t => ({ q: t.q, a: t.a })),
-      name    : S.name,
-      category: S.category,
-    });
-    if (!res.ok) throw new Error(res.error);
-
-    const { top_competencies, overall_comment, next_step } = res.data;
-    const compBadges = (top_competencies || [])
-      .map(c => `<span class="badge badge-teal" style="margin-right:6px">${escHtml(c)}</span>`)
-      .join('');
-
-    reportBox.innerHTML = `
-      <h3 style="margin:0 0 10px;font-size:1rem;color:var(--sky)">📈 역량 기반 종합 리포트</h3>
-      <div style="margin-bottom:10px">${compBadges || '<span style="color:var(--gray2);font-size:.85rem">두드러진 역량 식별 안 됨</span>'}</div>
-      <p style="font-size:.88rem;color:var(--gray1);line-height:1.7;margin:0 0 10px">${escHtml(overall_comment || '')}</p>
-      <p style="font-size:.85rem;color:var(--gray2);line-height:1.6;margin:0">💡 다음 연습 방향: ${escHtml(next_step || '')}</p>
-    `;
-  } catch (e) {
-    reportBox.innerHTML = `<p style="font-size:.85rem;color:var(--gray2)">⚠️ 종합 리포트를 불러오지 못했습니다.</p>`;
-  }
-}
-
-// ══════════════════════════════════════
-//  Sheets 저장
-// ══════════════════════════════════════
-async function saveToSheets() {
-  if (!S.turns.length) { toast('저장할 대화 기록이 없습니다.'); return; }
-  showLoading('Google Sheets에 저장 중…');
-  try {
-    const res = await gasCall('saveSession', {
-      name    : S.name,
-      category: S.category,
-      turns   : S.turns,
-    });
-    hideLoading();
-    if (res.ok) toast(`✅ ${res.data.saved}개 항목 저장 완료 (시트: ${res.data.sheetName})`);
-    else toast('❌ ' + res.error);
-  } catch (e) {
-    hideLoading(); toast('❌ ' + e.message);
-  }
-}
-
-// ══════════════════════════════════════
-//  결과지 다운로드
-// ══════════════════════════════════════
-function downloadReport() {
-  const qa   = S.turns;
-  const date = new Date().toLocaleDateString('ko-KR');
-
-  let rows = qa.map((t, i) => `
-    <div class="qa">
-      <div class="qi">
-        <span class="qn">Q${i+1}</span>
-        <span class="qq">${escHtml(t.q||'—')}</span>
-      </div>
-      <div class="qa-ans">${escHtml(t.a||'(답변 없음)')}</div>
-    </div>`).join('');
-
-  const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">
-<title>면접 기록 — ${S.name}</title>
-<style>
-body{font-family:'Noto Sans KR',sans-serif;background:#f8fafc;color:#1e293b;max-width:780px;margin:0 auto;padding:32px 20px}
-h1{font-size:1.7rem;color:#0f2542;border-bottom:3px solid #2563eb;padding-bottom:10px;margin-bottom:6px}
-.meta{color:#64748b;font-size:.88rem;margin-bottom:24px;display:flex;gap:16px}
-.qa{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:18px;margin-bottom:14px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
-.qi{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
-.qn{background:#dbeafe;color:#1e40af;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.82rem;white-space:nowrap}
-.qq{font-weight:700;color:#1e3a8a;line-height:1.6}
-.qa-ans{padding:10px 14px;background:#f8fafc;border-left:3px solid #22c55e;border-radius:0 6px 6px 0;font-size:.9rem;color:#334155;line-height:1.7}
-footer{text-align:center;color:#94a3b8;font-size:.78rem;margin-top:28px}
-@media print{.qa{break-inside:avoid}}
-</style></head><body>
-<h1>🎤 AI 면접 훈련 기록</h1>
-<div class="meta"><span>👤 ${S.name}</span><span>📚 ${S.category}</span><span>📅 ${date}</span><span>💬 ${qa.length}회 대화</span></div>
-${rows}
-<footer>AI 면접 훈련 앱 · Powered by Anthropic Claude</footer>
-</body></html>`;
-
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href     = url;
-  a.download = `면접기록_${S.name}_${date.replace(/\./g,'')}.html`;
-  document.body.appendChild(a); a.click();
-  document.body.removeChild(a); URL.revokeObjectURL(url);
-  toast('📥 결과지 다운로드 완료!');
-}
-
-// ══════════════════════════════════════
-//  GAS 호출 / Mock
-//
-//  [중요] GitHub Pages처럼 GAS 웹앱 바깥(외부 도메인)에서 이 HTML을 띄울 때는
-//  google.script.run 을 쓸 수 없습니다 (GAS가 직접 서빙하는 페이지에서만 동작).
-//  대신 GAS 웹앱을 doPost API로 호출하는 fetch() 방식을 사용합니다.
-//  GAS_WEB_APP_URL 을 새로 배포한 주소로 정확히 바꿔주세요.
-// ══════════════════════════════════════
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyY3Tzngm_1g8K0AYY3ajZsX5eX-kaU6MQ-CvME-5WCkdaFETR1VRIKMs12JztqkkEPWw/exec";
-
-async function gasCall(action, payload) {
-  // GAS가 직접 서빙하는 페이지에서 열렸다면 google.script.run 사용 (있는 경우 우선)
-  if (typeof google !== 'undefined' && google.script && google.script.run) {
-    return new Promise((resolve, reject) => {
-      google.script.run
-        .withSuccessHandler(r => resolve(JSON.parse(r)))
-        .withFailureHandler(e => reject(new Error(e.message || e)))
-        .dispatch(action, payload);
-    });
-  }
-
-  // GitHub Pages 등 외부 도메인에서는 fetch로 GAS 웹앱 doPost를 직접 호출
-  if (GAS_WEB_APP_URL && GAS_WEB_APP_URL.indexOf('AKfycb') !== -1) {
-    try {
-      const res = await fetch(GAS_WEB_APP_URL, {
-        method : 'POST',
-        headers: { 'Content-Type': 'text/plain' }, // GAS doPost가 text/plain을 기대 (CORS preflight 회피)
-        body   : JSON.stringify({ action, payload }),
+      let textBody = `[수학 과세특 v1.0 최종 명단안]\n\n`;
+      studentsData.forEach((s, idx) => {
+        textBody += `${idx+1}. ${s.name} (${s.className}학급 ${s.group})\n`;
+        textBody += `- 성찰 원본: ${s.reflection}\n`;
+        textBody += `- 과세특 추천: ${s.aiOutput || '미완성'}\n\n`;
       });
-      const json = await res.json();
-      return json;
-    } catch (e) {
-      throw new Error('GAS 서버 연결 실패: ' + e.message);
+
+      const mailtoLink = `mailto:${email}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(textBody)}`;
+      
+      showCustomConfirm("이메일 발송 연계", `입력한 주소(${email})로 과세특을 송신할 준비가 되었습니다. 확인을 누르시면 이메일 에이전트 프로그램이 실행됩니다.`, () => {
+        window.location.href = mailtoLink;
+        showToast("기본 메일 발송기가 활성화되었습니다.", "success");
+      }, false);
     }
-  }
 
-  // GAS_WEB_APP_URL이 설정되지 않은 경우에만 로컬 테스트용 Mock으로 폴백
-  return mockGasCall(action, payload);
-}
+    // 내보내기용 특화 HTML 생성기 (학번 컬럼 완전히 제거)
+    function buildExportReportHTML(docTitle, tableOnly = false) {
+      let rowsHtml = "";
+      studentsData.forEach(student => {
+        rowsHtml += `
+          <tr style="border-bottom: 1px solid #cbd5e1;">
+            <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-size: 11pt;">${student.date || '-'}</td>
+            <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-size: 11pt; font-weight: bold;">${student.className || '-'}학급</td>
+            <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-size: 11pt;">${student.group || '-'}</td>
+            <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-size: 11pt; font-weight: bold; background-color: #f8fafc;">${student.name}</td>
+            <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; font-size: 11pt; font-weight: bold; color: #b45309;">${student.score} / 5</td>
+            <td style="padding: 12px; border: 1px solid #cbd5e1; font-size: 10pt; color: #475569; line-height: 1.4;">${student.reflection}</td>
+            <td style="padding: 12px; border: 1px solid #cbd5e1; font-size: 11pt; font-weight: bold; color: #1e1b4b; background-color: #f5f3ff; line-height: 1.5;">${student.aiOutput || '<em style="color: #94a3b8; font-weight: normal; font-size: 10pt;">과세특 추천 문장을 생성해 주세요.</em>'}</td>
+          </tr>
+        `;
+      });
 
-// 로컬 테스트용 Mock (GAS 없이 동작 확인)
-async function mockGasCall(action, payload) {
-  await new Promise(r => setTimeout(r, 900 + Math.random() * 600));
+      const tableHtml = `
+        <table style="width: 100%; border-collapse: collapse; margin-top: 20px; font-family: 'Malgun Gothic', 'Noto Sans KR', sans-serif;">
+          <thead>
+            <tr style="background-color: #1e1b4b; color: #ffffff;">
+              <th style="padding: 12px; border: 1px solid #cbd5e1; width: 12%; text-align: center; font-size: 11pt;">성찰 일자</th>
+              <th style="padding: 12px; border: 1px solid #cbd5e1; width: 8%; text-align: center; font-size: 11pt;">학급</th>
+              <th style="padding: 12px; border: 1px solid #cbd5e1; width: 8%; text-align: center; font-size: 11pt;">조</th>
+              <th style="padding: 12px; border: 1px solid #cbd5e1; width: 12%; text-align: center; font-size: 11pt;">학생 이름</th>
+              <th style="padding: 12px; border: 1px solid #cbd5e1; width: 10%; text-align: center; font-size: 11pt;">평가 점수</th>
+              <th style="padding: 12px; border: 1px solid #cbd5e1; width: 22%; text-align: left; font-size: 11pt;">성찰 원본내용</th>
+              <th style="padding: 12px; border: 1px solid #cbd5e1; width: 28%; text-align: left; font-size: 11pt; background-color: #4f46e5;">과세특 최종 추천문장</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      `;
 
-  if (action === 'chat') {
-    const msg = payload.message || '';
-    const isStart = msg.includes('첫 번째 질문');
-    const replies = [
-      `안녕하세요, ${S.name} 지원자. 먼저 자기소개를 간단히 해 주세요. 지원 동기와 함께 말씀해 주시면 좋겠습니다.`,
-      '말씀 잘 들었습니다. 그렇다면 본인이 참여했던 탐구 활동 중 가장 어려웠던 순간은 무엇이었고, 어떻게 극복하셨나요?',
-      '흥미로운 경험이네요. 그 과정에서 팀원과의 의견 충돌은 없었나요? 있었다면 어떻게 해결하셨는지 궁금합니다.',
-      '네, 잘 들었습니다. 10년 후 본인의 모습을 구체적으로 그려본다면 어떤 연구자/의사/전문가가 되어 있을 것 같나요?',
-      '마지막으로, 우리 대학에 지원하게 된 결정적인 이유가 무엇인지 말씀해 주세요.',
-    ];
-    const idx = isStart ? 0 : Math.min(S.turnCount, replies.length - 1);
-    return { ok: true, data: { reply: replies[idx] } };
-  }
+      if (tableOnly) return tableHtml;
 
-  if (action === 'evaluateAnswer') {
-    const ans = (payload.answer || '');
-    // 답변에 "왜", "의문", "한계" 등 비판적 사고 키워드가 있으면 확장형으로 판정 (mock 휴리스틱)
-    const isExpansive = /왜|의문|한계|비교|다르게|적용한다면|확장/.test(ans);
-    return {
-      ok: true,
-      data: isExpansive
-        ? {
-            type: '확장형',
-            strength: '본인의 의문을 구체적으로 제시하고 새로운 관점으로 확장했습니다.',
-            improve: '근거가 되는 구체적 수치나 사례를 한두 개 더 들면 설득력이 높아집니다.',
-            primary_competency: '창의적 사고',
+      return `
+        <html>
+        <head>
+          <meta charset="utf-8">
+        </head>
+        <body>
+          <h1>🏫 v1.0 수학 수행평가 자기평가 및 과세특 종합 기록지</h1>
+          <p>출처: 수학 스마트 빌더 v1.0 | 내보낸 일자: ${new Date().toLocaleDateString('ko-KR')}</p>
+          ${tableHtml}
+        </body>
+        </html>
+      `;
+    }
+
+    function parseTSVTo2DArray(text) {
+      const cleanedText = text.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+      const lines = cleanedText.split(/\r?\n/).filter(line => line.trim() !== "");
+      return lines.map(line => line.split('\t').map(c => c.trim().replace(/^"|"$/g, '')));
+    }
+
+    function parseCSVTo2DArray(text) {
+      const cleanedText = text.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+      const lines = [];
+      let row = [""];
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanedText.length; i++) {
+        const char = cleanedText[i];
+        const nextChar = cleanedText[i+1];
+        
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            row[row.length - 1] += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
           }
-        : {
-            type: '나열형',
-            strength: '활동 경험을 사실대로 분명하게 전달했습니다.',
-            improve: '단순 사실 나열을 넘어 "왜 그런 결과가 나왔는지" 본인의 해석을 덧붙여보세요.',
-            primary_competency: '지식탐구',
-          },
-    };
-  }
+        } else if (char === ',' && !inQuotes) {
+          row.push("");
+        } else if ((char === '\r' || char === '\n') && !inQuotes) {
+          if (char === '\r' && nextChar === '\n') {
+            i++;
+          }
+          lines.push(row);
+          row = [""];
+        } else {
+          row[row.length - 1] += char;
+        }
+      }
+      if (row.length > 1 || row[0] !== "") {
+        lines.push(row);
+      }
+      return lines.map(r => r.map(c => c.trim()));
+    }
 
-  if (action === 'generateFinalReport') {
-    return {
-      ok: true,
-      data: {
-        top_competencies: ['지식탐구', '자기관리'],
-        overall_comment: `${S.name} 지원자는 활동 경험을 구체적으로 전달하는 능력이 돋보였습니다. 다만 일부 답변에서 사실 나열에 그치는 경향이 있어, 본인만의 해석과 의문 제기를 더한다면 한층 설득력 있는 답변이 될 것입니다.`,
-        next_step: '하나의 활동을 정해 "왜?"라는 질문을 3단계로 깊게 파고드는 연습을 해보세요.',
-      },
-    };
-  }
+    function showMappingScreen(rawRows) {
+      const hasHeader = isHeaderRow(rawRows[0]);
+      let headers = [];
+      let dataStartIndex = 0;
 
-  if (action === 'saveSession') {
-    return { ok: true, data: { saved: (payload.turns||[]).length, sheetName: '면접기록_v2' } };
-  }
-  if (action === 'checkApiKey') {
-    return { ok: true, data: { hasKey: false } };
-  }
-  return { ok: false, error: 'Unknown action' };
-}
+      if (hasHeader) {
+        headers = rawRows[0];
+        dataStartIndex = 1;
+      } else {
+        headers = rawRows[0].map((_, idx) => `열 ${idx + 1}`);
+        dataStartIndex = 0;
+      }
 
-// ══════════════════════════════════════
-//  UI 헬퍼
-// ══════════════════════════════════════
-function showLoading(msg) {
-  document.getElementById('overlay-txt').textContent = msg || '처리 중…';
-  document.getElementById('overlay').classList.add('show');
-}
-function hideLoading() {
-  document.getElementById('overlay').classList.remove('show');
-}
-function toast(msg, dur) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), dur || 3200);
-}
-</script>
+      tempImportedData = { rawRows, headers, dataStartIndex };
+    // 지능형 매핑 섹션 렌더링 (학번 컬럼 제외 처리)
+    function showMappingScreen(rawRows) {
+      const hasHeader = isHeaderRow(rawRows[0]);
+      let headers = [];
+      let dataStartIndex = 0;
+
+      if (hasHeader) {
+        headers = rawRows[0];
+        dataStartIndex = 1;
+      } else {
+        headers = rawRows[0].map((_, idx) => `열 ${idx + 1}`);
+        dataStartIndex = 0;
+      }
+
+      tempImportedData = { rawRows, headers, dataStartIndex };
+
+      // 가공 칼럼 인덱스 매칭 추론 (학번 필드 완전 배제)
+      const guesses = guessColumnIndices(headers, rawRows, dataStartIndex);
+
+      const fields = [
+        { key: 'date', label: '기록일시 열 지정 📅', guess: guesses.date },
+        { key: 'className', label: '학급(반) 열 지정 🏫', guess: guesses.className },
+        { key: 'group', label: '조(모둠) 열 지정 👥', guess: guesses.group },
+        { key: 'name', label: '학생 이름 열 지정 👤', guess: guesses.name },
+        { key: 'score', label: '자기평가점수 열 지정 ⭐', guess: guesses.score },
+        { key: 'reflection', label: '성찰(서술내용) 열 지정 📝', guess: guesses.reflection },
+        { key: 'password', label: '비밀번호 열 지정 🔑', guess: guesses.password }
+      ];
+
+      const selectorsHtml = fields.map(f => {
+        const options = headers.map((h, idx) => {
+          const previewVal = rawRows[dataStartIndex]?.[idx] || "";
+          const truncatedPreview = previewVal.length > 12 ? previewVal.substring(0, 12) + "..." : previewVal;
+          return `
+            <option value="${idx}" ${idx === f.guess ? 'selected' : ''}>
+              ${h} (${truncatedPreview || '비어있음'})
+            </option>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-1">
+            <label class="block text-xs font-bold text-slate-700">${f.label}</label>
+            <select id="map-col-${f.key}" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              ${options}
+              <option value="-1" ${f.key === 'password' ? 'selected' : ''}>가상 자동 생성 (기본 '1234')</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      const previewRows = rawRows.slice(dataStartIndex, dataStartIndex + 3);
+      const tableRowsHtml = previewRows.map(row => `
+        <tr class="bg-white border-b border-slate-100">
+          ${row.map(cell => `<td class="px-2 py-1.5 text-slate-600 truncate max-w-[120px]" title="${cell}">${cell}</td>`).join('')}
+        </tr>
+      `).join('');
+
+      const tableHtml = `
+        <div class="overflow-x-auto border border-slate-200 rounded-xl mb-4 max-h-[120px]">
+          <table class="w-full text-[11px] text-left text-slate-500">
+            <thead class="text-slate-700 bg-slate-50 uppercase font-semibold">
+              <tr>
+                ${headers.map(h => `<th class="px-2 py-1.5 border-b border-slate-200">${h}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const mappingSection = document.getElementById('modal-mapping-section');
+      mappingSection.innerHTML = `
+        <div class="space-y-4">
+          <div class="p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-800 leading-relaxed">
+            <strong>열 자동 매핑 검증:</strong> 데이터 구성을 분석했습니다. 혹시 지정된 매핑이 틀리다면 아래 상자에서 정확한 열을 지정해 주세요.
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-500 mb-2">스프레드시트 데이터 미리보기</h4>
+            ${tableHtml}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+            ${selectorsHtml}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-input-section').classList.add('hidden');
+      mappingSection.classList.remove('hidden');
+
+      const submitBtn = document.getElementById('import-submit-btn');
+      submitBtn.textContent = "최종 가져오기 🚀";
+      submitBtn.onclick = confirmFinalImport;
+    }
+
+    function confirmFinalImport() {
+      if (!tempImportedData) return;
+
+      const { rawRows, dataStartIndex } = tempImportedData;
+
+      const dateIdx = parseInt(document.getElementById('map-col-date').value);
+      const classIdx = parseInt(document.getElementById('map-col-className').value);
+      const groupIdx = parseInt(document.getElementById('map-col-group').value);
+      const nameIdx = parseInt(document.getElementById('map-col-name').value);
+      const scoreIdx = parseInt(document.getElementById('map-col-score').value);
+      const reflectionIdx = parseInt(document.getElementById('map-col-reflection').value);
+      const passwordIdx = parseInt(document.getElementById('map-col-password').value);
+
+      const results = [];
+      for (let i = dataStartIndex; i < rawRows.length; i++) {
+        const cells = rawRows[i];
+        if (cells.length < 2) continue;
+
+        const date = cells[dateIdx] || "2026. 5. 29 오전";
+        const className = cells[classIdx] || "A";
+        const group = cells[groupIdx] || "1조";
+        const name = cells[nameIdx] || "이름없음";
+        const score = cells[scoreIdx] || "5";
+        const reflection = cells[reflectionIdx] || "";
+        const password = (passwordIdx !== -1 && cells[passwordIdx]) ? cells[passwordIdx] : "1234";
+
+        results.push({
+          id: crypto.randomUUID(),
+          password,
+          date,
+          className,
+          group: group.includes('조') ? group : `${group}조`,
+          name,
+          score,
+          reflection,
+          aiOutput: ""
+        });
+      }
+
+      if (results.length === 0) {
+        showToast("가져올 데이터가 비어 있습니다.", "error");
+        return;
+      }
+
+      studentsData = results;
+      saveToStorage();
+      initApp();
+      closeImportModal();
+      showToast(`성공적으로 ${results.length}명의 자기평가 데이터를 정밀 결합했습니다!`, "success");
+    }
+
+    function guessColumnIndices(headers, rawRows, dataStartIndex) {
+      const sampleData = rawRows.slice(dataStartIndex, dataStartIndex + 5);
+      const colCount = headers.length;
+
+      let dateIdx = findColumnIndex(headers, ["일시", "날짜", "시간", "기록", "등록", "타임스탬프", "timestamp", "date", "time"]);
+      let classIdx = findColumnIndex(headers, ["학급", "반", "학년", "class", "grade"]);
+      let groupIdx = findColumnIndex(headers, ["조", "모둠", "그룹", "group", "team"]);
+      let nameIdx = findColumnIndex(headers, ["이름", "성명", "name", "학생", "student"]);
+      let scoreIdx = findColumnIndex(headers, ["점수", "자기평가", "score", "rating", "point"]);
+      let reflectionIdx = findColumnIndex(headers, ["성찰", "내용", "느낀점", "소감", "의견", "reflection", "content", "text"]);
+      let passwordIdx = findColumnIndex(headers, ["비밀번호", "비번", "pw", "password"]);
+
+      if (dateIdx === -1) {
+        for (let c = 0; c < colCount; c++) {
+          const sample = sampleData.map(r => r[c] || "").join(" ");
+          if (/\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}/.test(sample) || /오전|오후/.test(sample)) {
+            dateIdx = c; break;
+          }
+        }
+      }
+
+      const used = new Set();
+      const getUnused = (fallbackVal) => {
+        if (fallbackVal !== -1 && !used.has(fallbackVal) && fallbackVal < colCount) {
+          used.add(fallbackVal);
+          return fallbackVal;
+        }
+        for (let i = 0; i < colCount; i++) {
+          if (!used.has(i)) {
+            used.add(i);
+            return i;
+          }
+        }
+        return -1;
+      };
+
+      return {
+        date: getUnused(dateIdx),
+        className: getUnused(classIdx),
+        group: getUnused(groupIdx),
+        name: getUnused(nameIdx),
+        score: getUnused(scoreIdx),
+        reflection: getUnused(reflectionIdx),
+        password: getUnused(passwordIdx)
+      };
+    }
+
+    // 8. 모달 제어 유틸리티
+    function openImportModal() {
+      document.getElementById('modal-input-section').classList.remove('hidden');
+      document.getElementById('modal-mapping-section').classList.add('hidden');
+      document.getElementById('modal-mapping-section').innerHTML = '';
+      tempImportedData = null;
+
+      const submitBtn = document.getElementById('import-submit-btn');
+      submitBtn.textContent = "가져오기 및 데이터 분석";
+      submitBtn.onclick = processImport;
+
+      document.getElementById('import-modal').classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.add('hidden');
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.getElementById('import-text').classList.add('hidden');
+      document.getElementById('import-link').classList.add('hidden');
+      
+      document.getElementById('tab-btn-text').className = "px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex-1 text-center";
+      document.getElementById('tab-btn-link').className = "px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex-1 text-center";
+
+      if (tabId === 'import-text') {
+        document.getElementById('import-text').classList.remove('hidden');
+        document.getElementById('tab-btn-text').className = "px-4 py-2 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex-1 text-center";
+      } else {
+        document.getElementById('import-link').classList.remove('hidden');
+        document.getElementById('tab-btn-link').className = "px-4 py-2 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex-1 text-center";
+      }
+    }
+
+    // 세션 유지 자동 로그인 체크 (페이지 로드 즉시)
+    window.addEventListener('DOMContentLoaded', () => {
+      const cached = sessionStorage.getItem('current_user_v10');
+      if (cached) {
+        try {
+          currentUser = JSON.parse(cached);
+          enterApp();
+        } catch(e) {
+          sessionStorage.removeItem('current_user_v10');
+        }
+      }
+    });
+
+  </script>
 </body>
 </html>
