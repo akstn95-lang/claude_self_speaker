@@ -385,10 +385,10 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
       </div>
     </div>
     <div class="form-group">
-      <label>답변 녹음 시간 <span style="font-size:.78rem;font-weight:400;color:var(--gray3)">(시간 초과 시 자동 종료 · 이어서 녹음 가능)</span></label>
+      <label>최대 답변 시간 <span style="font-size:.78rem;font-weight:400;color:var(--gray3)">(침묵 포함 전체 시간 · 초과 시 자동 종료, 이어서 녹음 가능)</span></label>
       <div class="range-row">
-        <input type="range" id="rec-limit" min="5" max="120" step="5" value="10" oninput="document.getElementById('rec-limit-rv').textContent=this.value+'초'">
-        <div class="rv" id="rec-limit-rv">10초</div>
+        <input type="range" id="rec-limit" min="10" max="180" step="10" value="60" oninput="document.getElementById('rec-limit-rv').textContent=this.value+'초'">
+        <div class="rv" id="rec-limit-rv">60초</div>
       </div>
     </div>
     <div style="display:flex;gap:8px">
@@ -530,7 +530,7 @@ const S = {
   ttsPitch   : 1.25,   // 기본값을 밝고 경쾌한 톤으로 설정 (1.0이 표준, 높을수록 명랑한 느낌)
   ttsVoice   : '',
   prepTime   : 5,
-  recLimit   : 10,    // 답변 녹음 자동 종료 시간(초), 기본 10초
+  recLimit   : 60,    // 최대 답변 시간(초, 침묵 포함 전체), 기본 60초
   silenceTolerance: 8, // 짧은 침묵 시 자동으로 이어듣기를 허용하는 시간(초)
 
   voiceMode  : false,
@@ -724,8 +724,8 @@ function confirmClearAll() {
   document.getElementById('tts-pitch-rv').textContent = '1.25';
   document.getElementById('prep-time').value = 5;
   document.getElementById('prep-rv').textContent = '5초';
-  document.getElementById('rec-limit').value = 10;
-  document.getElementById('rec-limit-rv').textContent = '10초';
+  document.getElementById('rec-limit').value = 60;
+  document.getElementById('rec-limit-rv').textContent = '60초';
   document.getElementById('silence-tolerance').value = 8;
   document.getElementById('silence-tolerance-rv').textContent = '8초';
 
@@ -1189,7 +1189,7 @@ function startRec() {
   });
 
   // 녹음 시간 카운트다운 — S.recLimit초 후 자동 종료 (이어서 녹음은 유지됨)
-  let remaining = S.recLimit || 10;
+  let remaining = S.recLimit || 60;
   const statusEl = document.getElementById('rec-status');
   statusEl.textContent = isResume
     ? `이어서 듣는 중… (${remaining}초 후 자동 종료)`
