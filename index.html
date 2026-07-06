@@ -1257,8 +1257,10 @@ function createAndStartRecognition() {
     } else if (e.error === 'no-speech') {
       // 무음은 흔히 발생 — 조용히 무시. onend에서 침묵 허용 시간 기준으로 재시작 여부 판단
     } else if (e.error === 'network') {
-      toast('🌐 네트워크 오류로 음성 인식이 끊겼습니다. 직접 입력을 이용해 주세요.');
-      S._userStopped = true;
+      // 모바일 LTE 등에서 순간적인 네트워크 흔들림으로 자주 발생하는 일시적 오류.
+      // 여기서 완전히 멈추면 말하는 도중에도 끊기므로, 사용자가 멈춘 것으로 처리하지 않고
+      // onend의 자동 재시작 로직(침묵 허용 시간 판단)이 이어서 복구하도록 둠.
+      // (반복적으로 실패하면 _silenceRestartCount 안전장치가 결국 정지시킴)
     } else if (e.error !== 'aborted') {
       toast('⚠️ 음성 인식 오류(' + e.error + '). 직접 입력을 이용해 주세요.');
     }
