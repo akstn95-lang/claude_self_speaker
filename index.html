@@ -378,6 +378,13 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
       </div>
     </div>
     <div class="form-group">
+      <label>답변 중 대기 허용 시간 <span style="font-size:.78rem;font-weight:400;color:var(--gray3)">(말씀 중 잠시 멈춰도 이 시간 안이면 녹음이 끊기지 않아요)</span></label>
+      <div class="range-row">
+        <input type="range" id="silence-tolerance" min="3" max="30" step="1" value="8" oninput="document.getElementById('silence-tolerance-rv').textContent=this.value+'초'">
+        <div class="rv" id="silence-tolerance-rv">8초</div>
+      </div>
+    </div>
+    <div class="form-group">
       <label>답변 녹음 시간 <span style="font-size:.78rem;font-weight:400;color:var(--gray3)">(시간 초과 시 자동 종료 · 이어서 녹음 가능)</span></label>
       <div class="range-row">
         <input type="range" id="rec-limit" min="5" max="120" step="5" value="10" oninput="document.getElementById('rec-limit-rv').textContent=this.value+'초'">
@@ -524,6 +531,7 @@ const S = {
   ttsVoice   : '',
   prepTime   : 5,
   recLimit   : 10,    // 답변 녹음 자동 종료 시간(초), 기본 10초
+  silenceTolerance: 8, // 짧은 침묵 시 자동으로 이어듣기를 허용하는 시간(초)
 
   voiceMode  : false,
   isRecording: false,
@@ -633,6 +641,7 @@ function autoSaveDraft() {
       ttsVoice : document.getElementById('tts-voice').value,
       prepTime : document.getElementById('prep-time').value,
       recLimit : document.getElementById('rec-limit').value,
+      silenceTolerance: document.getElementById('silence-tolerance').value,
       savedAt  : new Date().toISOString(),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
@@ -686,6 +695,10 @@ function loadDraft() {
       document.getElementById('rec-limit').value = d.recLimit;
       document.getElementById('rec-limit-rv').textContent = d.recLimit + '초';
     }
+    if (d.silenceTolerance) {
+      document.getElementById('silence-tolerance').value = d.silenceTolerance;
+      document.getElementById('silence-tolerance-rv').textContent = d.silenceTolerance + '초';
+    }
     // ttsVoice는 음성 목록 로드 후 적용 (initVoices에서 처리)
     S._pendingVoice = d.ttsVoice || '';
 
@@ -711,6 +724,10 @@ function confirmClearAll() {
   document.getElementById('tts-pitch-rv').textContent = '1.25';
   document.getElementById('prep-time').value = 5;
   document.getElementById('prep-rv').textContent = '5초';
+  document.getElementById('rec-limit').value = 10;
+  document.getElementById('rec-limit-rv').textContent = '10초';
+  document.getElementById('silence-tolerance').value = 8;
+  document.getElementById('silence-tolerance-rv').textContent = '8초';
 
   updateSrcLen();
   clearDraft();
@@ -832,7 +849,7 @@ function updateSrcLen() {
 document.addEventListener('DOMContentLoaded', () => {
   // 자동 저장 대상 필드들에 입력 이벤트 등록 (디바운스 적용)
   let saveTimer = null;
-  const fieldIds = ['lb-name','lb-cat','src-text','int-level','tts-rate','tts-pitch','tts-voice','prep-time','rec-limit'];
+  const fieldIds = ['lb-name','lb-cat','src-text','int-level','tts-rate','tts-pitch','tts-voice','prep-time','rec-limit','silence-tolerance'];
   fieldIds.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -870,6 +887,7 @@ async function startSession() {
   S.ttsVoice = document.getElementById('tts-voice').value;
   S.prepTime = parseInt(document.getElementById('prep-time').value);
   S.recLimit = parseInt(document.getElementById('rec-limit').value);
+  S.silenceTolerance = parseInt(document.getElementById('silence-tolerance').value);
 
   S.history      = [];
   S.turns        = [];
@@ -1142,6 +1160,7 @@ function startRec() {
   S._gotAnyResult       = false;
   S._recEnded           = false;   // onend 발생 여부 추적 (타임아웃 중복 방지)
   S._userStopped        = false;   // 사용자가 명시적으로 멈췄는지 여부 (자동 재시작 판단용)
+  S._silenceRestartCount = 0;      // 짧은 침묵으로 인한 자동 재시작 횟수(폭주 방지용 카운터)
 
   createAndStartRecognition();
 
@@ -1203,6 +1222,9 @@ function createAndStartRecognition() {
   recog.interimResults = false;   // 중간(미확정) 결과를 끔 — 중복 누적의 근본 원인 제거
   recog.maxAlternatives = 1;
 
+  // 마지막으로 음성이 감지된 시각 — 짧은 침묵 자동 이어듣기 판단 기준
+  S._lastActivity = Date.now();
+
   recog.onresult = e => {
     // interimResults=false 이므로 들어오는 모든 result는 final
     let newFinal = '';
@@ -1218,6 +1240,7 @@ function createAndStartRecognition() {
       }
     }
     S._gotAnyResult = true;
+    S._lastActivity = Date.now();   // 음성이 감지될 때마다 갱신
 
     S.recText = (S._final + S._currentSessionFinal).trim();
     const rt = document.getElementById('rec-transcript');
@@ -1232,7 +1255,7 @@ function createAndStartRecognition() {
       toast('🚫 마이크 권한이 거부되었습니다. 브라우저 설정에서 마이크 권한을 허용해 주세요.');
       S._userStopped = true;
     } else if (e.error === 'no-speech') {
-      // 무음은 흔히 발생 — 조용히 무시. onend에서 자동 재시작으로 이어짐
+      // 무음은 흔히 발생 — 조용히 무시. onend에서 침묵 허용 시간 기준으로 재시작 여부 판단
     } else if (e.error === 'network') {
       toast('🌐 네트워크 오류로 음성 인식이 끊겼습니다. 직접 입력을 이용해 주세요.');
       S._userStopped = true;
@@ -1248,12 +1271,29 @@ function createAndStartRecognition() {
       S._currentSessionFinal = '';
     }
 
-    // [v1.2] 자동 재시작은 짧은 침묵마다 세션이 쪼개지면서 문장이 토막나
-    // "네네네 저는네 저는네" 처럼 중복된 단어 조각이 쌓이는 부작용이 있었음.
-    // continuous:true 자체가 짧은 침묵은 버텨주므로, onend가 왔다는 것은
-    // 엔진이 충분히 긴 침묵(또는 사용자의 말 끝남)을 감지했다는 뜻으로 보고
-    // 더 이상 자동 재시작하지 않음. 답변이 끊겼다면 버튼을 다시 눌러
-    // 이어서 녹음하면 됨 (S._final에 이미 누적되어 있으므로 이어붙기 가능).
+    // 사용자가 직접 멈춘 경우가 아니라면, "답변 중 대기 허용 시간" 설정값과
+    // 마지막 음성 감지 이후 경과 시간을 비교해 짧은 침묵인지 판단한다.
+    // - 허용 시간 이내의 침묵 → 화면 변화 없이 조용히 인식을 이어감(끊김 없는 느낌)
+    // - 허용 시간을 초과한 침묵 → 답변이 끝난 것으로 보고 마무리 처리
+    if (S.isRecording && !S._userStopped) {
+      const elapsedMs = Date.now() - (S._lastActivity || Date.now());
+      const toleranceMs = (S.silenceTolerance || 8) * 1000;
+
+      // 재시작 폭주 방지용 안전장치 (버그로 인한 무한 반복 차단)
+      S._silenceRestartCount = (S._silenceRestartCount || 0) + 1;
+
+      if (elapsedMs < toleranceMs && S._silenceRestartCount < 60) {
+        try {
+          createAndStartRecognition();
+          S.recognition.start();
+        } catch(e) {
+          S._recEnded = true;
+          finishRecUI();
+        }
+        return;
+      }
+    }
+
     S._recEnded = true;
     finishRecUI();
   };
