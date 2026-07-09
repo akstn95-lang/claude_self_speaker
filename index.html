@@ -1009,14 +1009,21 @@ async function sendToClaude(userMessage, systemCtx) {
       setRecBtn('ready');
       document.getElementById('rec-status').textContent = '질문을 읽는 중…';
       speak(reply, () => {
-        // prepTime 대기 후 녹음 대기
+        // 이전 질문의 카운트다운이 남아있다면 취소 (연속 질문 시 겹침 방지)
+        if (S._prepTimer) { clearInterval(S._prepTimer); S._prepTimer = null; }
+        // TTS가 끝난 시점에 음성모드가 꺼져 있으면 자동 녹음을 시작하지 않음
+        if (!S.voiceMode) return;
+
         const pt = S.prepTime;
         let c = pt;
         document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
-        const iv = setInterval(() => {
+        S._prepTimer = setInterval(() => {
+          // 카운트다운 도중 음성모드가 꺼지면 즉시 중단
+          if (!S.voiceMode) { clearInterval(S._prepTimer); S._prepTimer = null; return; }
           c--;
           if (c <= 0) {
-            clearInterval(iv);
+            clearInterval(S._prepTimer);
+            S._prepTimer = null;
             startRec();
           } else {
             document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
@@ -1109,7 +1116,10 @@ function setVoiceUI(on) {
   hint.textContent = on ? '🎙️ 음성 모드 활성' : '⌨️ 텍스트 모드';
   hint.style.color = on ? 'var(--teal)' : 'var(--gray2)';
 
-  if (!on) { stopRec(); stopSpeak(); }
+  if (!on) {
+    stopRec(); stopSpeak();
+    if (S._prepTimer) { clearInterval(S._prepTimer); S._prepTimer = null; }
+  }
 }
 
 // ══════════════════════════════════════
@@ -1161,6 +1171,7 @@ function startRec() {
   S._recEnded           = false;   // onend 발생 여부 추적 (타임아웃 중복 방지)
   S._userStopped        = false;   // 사용자가 명시적으로 멈췄는지 여부 (자동 재시작 판단용)
   S._silenceRestartCount = 0;      // 짧은 침묵으로 인한 자동 재시작 횟수(폭주 방지용 카운터)
+  S._lastActivity       = Date.now(); // 마지막 음성 감지 시각 — 침묵 허용 시간 판단 기준
 
   createAndStartRecognition();
 
@@ -1222,8 +1233,9 @@ function createAndStartRecognition() {
   recog.interimResults = false;   // 중간(미확정) 결과를 끔 — 중복 누적의 근본 원인 제거
   recog.maxAlternatives = 1;
 
-  // 마지막으로 음성이 감지된 시각 — 짧은 침묵 자동 이어듣기 판단 기준
-  S._lastActivity = Date.now();
+  // 주의: _lastActivity는 여기서 리셋하지 않는다.
+  // 자동 재시작 시에도 "마지막으로 실제 음성이 감지된 시각"이 유지되어야
+  // 침묵 허용 시간 판단이 정확해진다. (초기화는 startRec에서만 수행)
 
   recog.onresult = e => {
     // interimResults=false 이므로 들어오는 모든 result는 final
@@ -1285,9 +1297,10 @@ function createAndStartRecognition() {
       S._silenceRestartCount = (S._silenceRestartCount || 0) + 1;
 
       if (elapsedMs < toleranceMs && S._silenceRestartCount < 60) {
+        // createAndStartRecognition() 내부에서 recog.start()까지 수행하므로
+        // 여기서 start()를 또 호출하면 안 됨 (이중 호출 → InvalidStateError → 즉시 종료되는 버그였음)
         try {
           createAndStartRecognition();
-          S.recognition.start();
         } catch(e) {
           S._recEnded = true;
           finishRecUI();
