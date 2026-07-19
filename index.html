@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>인터View (interView) v2.0</title>
+<title>인터View (interView) v2.1</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 /* ── 디자인 토큰 ─────────────────────────── */
@@ -262,6 +262,34 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 @media(max-width:900px) and (orientation:landscape){
   .chat-window{height:38vh;min-height:200px}
 }
+
+/* ── 넓은 화면(PC·태블릿 가로): 2단 레이아웃 ──
+   질문/답변 채팅창은 왼쪽에 크게 고정하고, 녹음·전송·직접입력 등
+   컨트롤은 오른쪽 사이드로 배치 → 스크롤로 질문창이 밀려 올라가는 불편 해소 */
+@media(min-width:1024px){
+  #sc-interview{
+    max-width:1280px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 400px;
+    grid-template-areas:
+      "header header"
+      "prog   prog"
+      "chat   side1"
+      "chat   side2"
+      "chat   side3";
+    grid-template-rows:auto auto auto auto 1fr;
+    align-items:start;
+    column-gap:20px;
+  }
+  #sc-interview .int-header  {grid-area:header}
+  #sc-interview .prog-wrap   {grid-area:prog}
+  #sc-interview .chat-window {grid-area:chat;height:calc(100vh - 230px);min-height:480px;max-height:none}
+  #sc-interview .voice-panel {grid-area:side1;margin:0}
+  #sc-interview .input-area  {grid-area:side2;position:static}
+  #sc-interview .chat-controls{grid-area:side3;flex-direction:column;align-items:stretch}
+  #sc-interview .ctrl-left   {display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  #sc-interview .ctrl-right .btn{width:100%}
+}
 </style>
 </head>
 <body>
@@ -281,7 +309,7 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 <div class="screen active" id="sc-lobby">
   <div style="text-align:center">
     <div class="logo-ring">🎤</div>
-    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.0</span></h1>
+    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.1</span></h1>
     <div class="tagline">Claude 면접관과 실전 대화 · 생기부 기반 맞춤 질문</div>
   </div>
 
@@ -584,35 +612,80 @@ function cleanForTTS(text) {
   return text
     // 마크다운 강조/코드 기호 제거
     .replace(/[*_~`#>]+/g, '')
+    // 용어 뒤 괄호 속 영문 표기(예: 케로신(kerosene), PCR(polymerase chain reaction))는
+    // 중복 낭독되어 기계적인 느낌을 주므로 괄호째 제거
+    .replace(/\s*\([A-Za-z][A-Za-z0-9\s\-.,'&/]*\)/g, '')
+    // 콜론(:)은 짧은 쉼(쉼표)으로 치환 — "솔직함: 모르는 부분을…" → 잠깐 쉬고 읽음
+    .replace(/\s*[:：]\s*/g, ', ')
     // 괄호류 및 특수 기호 (문장부호는 보존: . , ? ! 는 운율에 필요)
     .replace(/[【】\[\]{}()「」『』<>=+|\\^~@$%&*_/]/g, ' ')
     // 대시류(하이픈, en-dash, em-dash) 제거 — 어색한 발음/끊김 방지
     .replace(/[-‐‑‒–—―]/g, ' ')
     // 이모지 및 그림문자 제거 (서로게이트 페어 포함 광범위 유니코드 블록)
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}]/gu, '')
-    // 연속 공백 정리
-    .replace(/\s{2,}/g, ' ')
+    // 연속 공백 정리 (줄바꿈은 보존 — splitForSpeech가 줄바꿈에서 쉼을 넣기 위함)
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{2,}/g, '\n')
     .trim();
 }
 
+// ── 자연스러운 낭독을 위한 문장 단위 큐 재생 ──
+// 문장 종결(. ? !)이나 줄바꿈마다 세그먼트를 나누고, 세그먼트 사이에
+// 0.5초 쉼을 넣어 기계처럼 쉼 없이 이어 말하는 느낌을 없앤다.
+const SENTENCE_PAUSE_MS = 500;
+
+function splitForSpeech(text) {
+  return text
+    .split(/(?<=[.?!。])\s+|\n+/)   // 문장 끝 또는 줄바꿈 기준 분할
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
 function speak(text, onEnd) {
-  speechSynthesis.cancel();
+  stopSpeak();                       // 이전 재생·큐 완전 취소
   const cleanText = cleanForTTS(text);
-  const utt = new SpeechSynthesisUtterance(cleanText);
-  utt.lang  = 'ko-KR';
-  utt.rate  = S.ttsRate;
-  utt.pitch = S.ttsPitch;
+  const segments = splitForSpeech(cleanText);
+  if (!segments.length) { if (onEnd) onEnd(); return; }
+
+  // 세대 토큰: stopSpeak()가 호출되면 토큰이 바뀌어 예약된 다음 세그먼트가 스스로 중단
+  const token = (S._speakToken = (S._speakToken || 0) + 1);
+  S.isSpeaking = true;
+
   const voices = speechSynthesis.getVoices();
   const v = voices.find(x => x.name === S.ttsVoice);
-  if (v) utt.voice = v;
-  S.currentTTSUtt = utt;
-  S.isSpeaking = true;
-  utt.onend = () => { S.isSpeaking = false; if (onEnd) onEnd(); };
-  utt.onerror = () => { S.isSpeaking = false; if (onEnd) onEnd(); };
-  speechSynthesis.speak(utt);
+
+  let idx = 0;
+  function playNext() {
+    if (token !== S._speakToken) return;          // 취소됨
+    if (idx >= segments.length) {
+      S.isSpeaking = false;
+      if (onEnd) onEnd();
+      return;
+    }
+    const utt = new SpeechSynthesisUtterance(segments[idx++]);
+    utt.lang  = 'ko-KR';
+    utt.rate  = S.ttsRate;
+    utt.pitch = S.ttsPitch;
+    if (v) utt.voice = v;
+    S.currentTTSUtt = utt;
+    const proceed = () => {
+      if (token !== S._speakToken) return;
+      if (idx >= segments.length) {               // 마지막 세그먼트였으면 즉시 종료 콜백
+        S.isSpeaking = false;
+        if (onEnd) onEnd();
+      } else {
+        setTimeout(playNext, SENTENCE_PAUSE_MS);  // 문장 사이 0.5초 쉼
+      }
+    };
+    utt.onend = proceed;
+    utt.onerror = proceed;
+    speechSynthesis.speak(utt);
+  }
+  playNext();
 }
 
 function stopSpeak() {
+  S._speakToken = (S._speakToken || 0) + 1;   // 예약된 다음 문장 재생 취소
   speechSynthesis.cancel();
   S.isSpeaking = false;
 }
@@ -896,6 +969,7 @@ async function startSession() {
   S.voiceMode    = false;
   S.questionLog  = [];   // 면접관이 한 모든 질문 누적 (이전 질문 탐색용)
   S.qLogIdx      = -1;   // 현재 보고 있는 질문 인덱스 (-1 = 최신)
+  S._lastSpokenQ = '';   // 음성으로 재생을 시작한 마지막 질문(중복재생 방지 추적)
 
   // UI 초기화
   document.getElementById('chat-window').innerHTML = '';
@@ -964,6 +1038,39 @@ ${S.srcText.slice(0, 3000)}
 // ══════════════════════════════════════
 //  Claude API 호출
 // ══════════════════════════════════════
+// 질문을 음성으로 읽고 → 준비시간 카운트다운 → 자동 녹음 시작까지의 흐름.
+// sendToClaude(새 질문 도착 시)와 toggleVoiceMode(음성모드를 늦게 켰을 때)
+// 양쪽에서 공용으로 사용한다.
+function startVoiceFlow(questionText) {
+  if (!questionText) return;
+  S._lastSpokenQ = questionText;   // 이 질문은 음성으로 재생을 시작했음을 기록(중복 재생 방지)
+
+  setRecBtn('ready');
+  document.getElementById('rec-status').textContent = '질문을 읽는 중…';
+  speak(questionText, () => {
+    // 이전 질문의 카운트다운이 남아있다면 취소 (연속 질문 시 겹침 방지)
+    if (S._prepTimer) { clearInterval(S._prepTimer); S._prepTimer = null; }
+    // TTS가 끝난 시점에 음성모드가 꺼져 있으면 자동 녹음을 시작하지 않음
+    if (!S.voiceMode) return;
+
+    const pt = S.prepTime;
+    let c = pt;
+    document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
+    S._prepTimer = setInterval(() => {
+      // 카운트다운 도중 음성모드가 꺼지면 즉시 중단
+      if (!S.voiceMode) { clearInterval(S._prepTimer); S._prepTimer = null; return; }
+      c--;
+      if (c <= 0) {
+        clearInterval(S._prepTimer);
+        S._prepTimer = null;
+        startRec();
+      } else {
+        document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
+      }
+    }, 1000);
+  });
+}
+
 async function sendToClaude(userMessage, systemCtx) {
   showLoading('면접관이 생각하고 있습니다…');
 
@@ -1006,30 +1113,7 @@ async function sendToClaude(userMessage, systemCtx) {
 
     // 음성 모드: TTS 자동 재생 → 준비시간 후 녹음 활성화
     if (S.voiceMode) {
-      setRecBtn('ready');
-      document.getElementById('rec-status').textContent = '질문을 읽는 중…';
-      speak(reply, () => {
-        // 이전 질문의 카운트다운이 남아있다면 취소 (연속 질문 시 겹침 방지)
-        if (S._prepTimer) { clearInterval(S._prepTimer); S._prepTimer = null; }
-        // TTS가 끝난 시점에 음성모드가 꺼져 있으면 자동 녹음을 시작하지 않음
-        if (!S.voiceMode) return;
-
-        const pt = S.prepTime;
-        let c = pt;
-        document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
-        S._prepTimer = setInterval(() => {
-          // 카운트다운 도중 음성모드가 꺼지면 즉시 중단
-          if (!S.voiceMode) { clearInterval(S._prepTimer); S._prepTimer = null; return; }
-          c--;
-          if (c <= 0) {
-            clearInterval(S._prepTimer);
-            S._prepTimer = null;
-            startRec();
-          } else {
-            document.getElementById('rec-status').textContent = `${c}초 후 자동 녹음 시작…`;
-          }
-        }, 1000);
-      });
+      startVoiceFlow(reply);
     }
 
   } catch (e) {
@@ -1099,6 +1183,13 @@ function toggleVoiceMode() {
   S.voiceMode = !S.voiceMode;
   setVoiceUI(S.voiceMode);
   toast(S.voiceMode ? '🎙️ 음성 모드 ON — 질문이 자동으로 읽힙니다' : '⌨️ 텍스트 모드로 전환');
+
+  // 음성 모드를 켰는데, 이미 화면에 나와 있는 현재 질문을 아직 한 번도
+  // 음성으로 읽지 않았다면(=텍스트로만 봤다면) 바로 읽어준다.
+  // (예: 첫 질문이 도착한 직후 음성모드를 켠 경우, 첫 질문부터 바로 음성 시작)
+  if (S.voiceMode && S.lastQ && S.lastQ !== S._lastSpokenQ && !S.isRecording && !S.isSpeaking) {
+    startVoiceFlow(S.lastQ);
+  }
 }
 
 function setVoiceUI(on) {
@@ -1167,6 +1258,7 @@ function startRec() {
     S._final              = '';
     S._currentSessionFinal = '';
   }
+  S._lastInterim        = '';
   S._gotAnyResult       = false;
   S._recEnded           = false;   // onend 발생 여부 추적 (타임아웃 중복 방지)
   S._userStopped        = false;   // 사용자가 명시적으로 멈췄는지 여부 (자동 재시작 판단용)
@@ -1230,7 +1322,7 @@ function createAndStartRecognition() {
   S.recognition = recog;
   recog.lang = 'ko-KR';
   recog.continuous = true;
-  recog.interimResults = false;   // 중간(미확정) 결과를 끔 — 중복 누적의 근본 원인 제거
+  recog.interimResults = true;    // 실시간 중간 결과 표시 (아래 재구성 방식이라 중복 위험 없음)
   recog.maxAlternatives = 1;
 
   // 주의: _lastActivity는 여기서 리셋하지 않는다.
@@ -1238,28 +1330,29 @@ function createAndStartRecognition() {
   // 침묵 허용 시간 판단이 정확해진다. (초기화는 startRec에서만 수행)
 
   recog.onresult = e => {
-    // interimResults=false 이므로 들어오는 모든 result는 final
-    let newFinal = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      newFinal += e.results[i][0].transcript;
+    // [핵심] e.resultIndex를 무시하고 매번 results 전체(0번부터)를 다시 순회해
+    // 이번 세션의 전사본을 통째로 재구성한다.
+    // - 세션 내 e.results는 누적 스냅샷이므로 이 방식은 항상 정확함
+    // - PC 크롬(증분 전송)과 Android(전체 재전송) 어느 쪽에서도 유실/중복이 없음
+    let sessionFinal = '';
+    let interim = '';
+    for (let i = 0; i < e.results.length; i++) {
+      if (e.results[i].isFinal) sessionFinal += e.results[i][0].transcript;
+      else                      interim      += e.results[i][0].transcript;
     }
-    const trimmed = newFinal.trim();
-    if (trimmed) {
-      // 직전에 화면에 표시한 전체 문장과 정확히 같으면 무시
-      const prevTrimmed = (S._final + S._currentSessionFinal).trim();
-      if (trimmed !== prevTrimmed) {
-        S._currentSessionFinal = newFinal;
-      }
-    }
+    S._currentSessionFinal = sessionFinal;
+    S._lastInterim = interim;       // 확정 전 정지 시 유실 방지용 백업
     S._gotAnyResult = true;
     S._lastActivity = Date.now();   // 음성이 감지될 때마다 갱신
 
-    S.recText = (S._final + S._currentSessionFinal).trim();
+    // 이전 세션 누적본 + 이번 세션 확정분 + 미확정(실시간) 순으로 표시
+    S.recText = (S._final + sessionFinal).trim();
+    const displayText = (S.recText + ' ' + interim).trim();
     const rt = document.getElementById('rec-transcript');
     rt.style.display = 'block';
-    rt.textContent = S.recText;
-    document.getElementById('voice-send-btn').disabled = S.recText.length < 1;
-    document.getElementById('edit-rec-btn').disabled = S.recText.length < 1;
+    rt.textContent = displayText;
+    document.getElementById('voice-send-btn').disabled = displayText.length < 1;
+    document.getElementById('edit-rec-btn').disabled = displayText.length < 1;
   };
 
   recog.onerror = e => {
@@ -1279,10 +1372,15 @@ function createAndStartRecognition() {
   };
 
   recog.onend = () => {
-    // 이번 세션에서 확정된 텍스트를 전체 누적본에 합침
-    if (S._currentSessionFinal) {
-      S._final += S._currentSessionFinal;
+    // 이번 세션에서 확정된 텍스트를 전체 누적본에 합침.
+    // 확정분이 없는데 미확정(interim) 백업이 있으면 그것이라도 살림
+    // (사용자가 확정 전에 정지/전송을 누른 경우 유실 방지)
+    const sessionText = S._currentSessionFinal || S._lastInterim || '';
+    if (sessionText) {
+      S._final += sessionText;
       S._currentSessionFinal = '';
+      S._lastInterim = '';
+      S.recText = S._final.trim();
     }
 
     // 사용자가 직접 멈춘 경우가 아니라면, "답변 중 대기 허용 시간" 설정값과
@@ -1383,6 +1481,7 @@ function resetRec() {
   S.recText = '';
   S._final = '';
   S._currentSessionFinal = '';
+  S._lastInterim = '';
   document.getElementById('rec-transcript').style.display = 'none';
   document.getElementById('rec-transcript').textContent = '';
   document.getElementById('voice-send-btn').disabled = true;
