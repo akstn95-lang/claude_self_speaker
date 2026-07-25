@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>인터View (interView) v2.1</title>
+<title>인터View (interView) v2.2</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 /* ── 디자인 토큰 ─────────────────────────── */
@@ -121,9 +121,17 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 .toggle-label{font-size:.82rem;font-weight:600}
 
 /* 채팅창 */
-.chat-window{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:var(--r);height:420px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.chat-window{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:var(--r);height:420px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;position:relative}
 .chat-window::-webkit-scrollbar{width:4px}
 .chat-window::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:99px}
+
+/* 카메라 미리보기 (채팅창 우측 하단 고정 오버레이) */
+#cam-preview{
+  position:fixed; right:16px; bottom:16px; width:120px; height:90px;
+  object-fit:cover; border-radius:10px; border:2px solid var(--teal);
+  box-shadow:var(--shadow); z-index:50; background:#000; transform:scaleX(-1);
+}
+@media(max-width:600px){ #cam-preview{ width:90px; height:68px; right:10px; bottom:10px } }
 
 /* 말풍선 */
 .bubble{max-width:78%;padding:12px 16px;border-radius:14px;font-size:.92rem;line-height:1.7;position:relative;animation:bubbleIn .25s ease}
@@ -309,7 +317,7 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 <div class="screen active" id="sc-lobby">
   <div style="text-align:center">
     <div class="logo-ring">🎤</div>
-    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.1</span></h1>
+    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.2</span></h1>
     <div class="tagline">Claude 면접관과 실전 대화 · 생기부 기반 맞춤 질문</div>
   </div>
 
@@ -437,6 +445,19 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
     </div>
   </div>
 
+  <!-- 카메라 태도 피드백 (선택) -->
+  <div class="card">
+    <div class="sec-hd"><span class="sec-ico">📷</span><h3>카메라 태도 피드백 <span style="font-size:.72rem;font-weight:500;color:var(--gray3)">(선택)</span></h3></div>
+    <div class="voice-toggle" id="camera-toggle" style="width:100%;justify-content:flex-start" onclick="toggleCameraSetting()">
+      <div class="toggle-dot" id="camera-toggle-dot"></div>
+      <span id="camera-toggle-label">카메라 피드백 사용 안 함</span>
+    </div>
+    <p style="margin-top:10px;font-size:.78rem;color:var(--gray2);line-height:1.6">
+      켜면 답변 중 카메라로 자세·시선 정도만 짧게 캡처해 AI가 면접 태도 피드백을 드립니다.
+      촬영본은 저장되지 않고 피드백 생성 즉시 폐기되며, 외모 평가는 하지 않습니다.
+    </p>
+  </div>
+
   <button class="btn btn-primary btn-lg" onclick="startSession()" style="width:100%">🚀 면접 시작</button>
 </div>
 
@@ -474,6 +495,10 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 
   <!-- 채팅 창 -->
   <div class="chat-window" id="chat-window"></div>
+
+  <!-- 카메라 미리보기 (설정에서 켠 경우에만 표시) -->
+  <video id="cam-preview" autoplay muted playsinline style="display:none"></video>
+  <canvas id="cam-canvas" style="display:none"></canvas>
 
   <!-- ── 음성 입력 패널 ── -->
   <div class="voice-panel" id="voice-panel">
@@ -565,6 +590,9 @@ const S = {
   isRecording: false,
   recognition: null,
   recText    : '',
+
+  cameraEnabled: false,  // 설정에서 카메라 태도 피드백을 켰는지 (opt-in)
+  cameraStream : null,   // 실제 MediaStream (권한 승인 후)
 
   history    : [],   // Claude 대화 히스토리
   turns      : [],   // {q, a} 저장용
@@ -947,6 +975,79 @@ document.addEventListener('DOMContentLoaded', () => {
 // ══════════════════════════════════════
 //  면접 시작
 // ══════════════════════════════════════
+// ══════════════════════════════════════
+//  카메라 태도 피드백 (선택 기능)
+//  - 설정에서 명시적으로 켠 경우에만 동작 (opt-in)
+//  - 스트림은 화면에 잠깐 미리보기로만 쓰이고, 캡처된 프레임은
+//    피드백 생성을 위해 1회성으로 전송된 뒤 어디에도 저장하지 않음
+// ══════════════════════════════════════
+function toggleCameraSetting() {
+  S.cameraEnabled = !S.cameraEnabled;
+  const toggle = document.getElementById('camera-toggle');
+  const label  = document.getElementById('camera-toggle-label');
+  toggle.classList.toggle('on', S.cameraEnabled);
+  label.textContent = S.cameraEnabled ? '카메라 피드백 사용 함' : '카메라 피드백 사용 안 함';
+}
+
+async function startCamera() {
+  if (!S.cameraEnabled) return false;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 }, audio: false });
+    S.cameraStream = stream;
+    const video = document.getElementById('cam-preview');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    return true;
+  } catch (e) {
+    toast('📷 카메라 접근이 거부되어 태도 피드백 없이 진행합니다.');
+    S.cameraEnabled = false;
+    return false;
+  }
+}
+
+function stopCamera() {
+  if (S.cameraStream) {
+    S.cameraStream.getTracks().forEach(t => t.stop());
+    S.cameraStream = null;
+  }
+  const video = document.getElementById('cam-preview');
+  if (video) { video.style.display = 'none'; video.srcObject = null; }
+}
+
+// 현재 카메라 프레임을 작은 JPEG(base64, data URL 접두어 제외)로 캡처
+function captureFrame() {
+  if (!S.cameraEnabled || !S.cameraStream) return null;
+  const video  = document.getElementById('cam-preview');
+  const canvas = document.getElementById('cam-canvas');
+  if (!video.videoWidth) return null; // 아직 스트림 준비 안 됨
+
+  canvas.width  = 320;
+  canvas.height = Math.round(320 * video.videoHeight / video.videoWidth);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+  return dataUrl.split(',')[1]; // base64 본문만 반환
+}
+
+// 답변 하나에 대해 캡처된 프레임(들)로 태도 피드백 요청 — 백그라운드 처리
+async function evaluateAttitude(qPair) {
+  if (!qPair.camFrames || qPair.camFrames.length === 0) return;
+  try {
+    const res = await gasCall('evaluateAttitude', {
+      images  : qPair.camFrames,
+      category: S.category,
+    });
+    if (res.ok) {
+      qPair.attitudeComment = res.data.comment || '';
+    }
+  } catch (e) {
+    // 실패해도 면접 진행에는 영향 없음
+  } finally {
+    qPair.camFrames = null; // 전송 후 즉시 폐기 (메모리에도 남기지 않음)
+  }
+}
+
 async function startSession() {
   const src = document.getElementById('src-text').value.trim();
   if (src.length < 50) { toast('📄 맞춤 질문을 위해 학생부/자소서 내용을 50자 이상 입력해 주세요.'); return; }
@@ -979,6 +1080,11 @@ async function startSession() {
   setVoiceUI(false);
 
   goTo('sc-interview');
+
+  // 카메라 태도 피드백이 켜져 있으면 여기서 권한 요청 및 스트림 시작
+  if (S.cameraEnabled) {
+    await startCamera();
+  }
 
   // 첫 번째 Claude 메시지 (면접 시작)
   const systemCtx = buildSystemPrompt();
@@ -1146,6 +1252,13 @@ function submitAnswer(text) {
 
   // turns 저장 (평가 결과는 비동기로 채워짐)
   const qPair = { q: S.lastQ, a: text, evaluating: true };
+
+  // 카메라 태도 피드백이 켜져 있으면 답변 제출 시점의 프레임을 캡처
+  if (S.cameraEnabled && S.cameraStream) {
+    const frame = captureFrame();
+    if (frame) qPair.camFrames = [frame];
+  }
+
   S.turns.push(qPair);
 
   // Claude 전송 (면접 흐름은 평가를 기다리지 않고 바로 진행)
@@ -1153,6 +1266,11 @@ function submitAnswer(text) {
 
   // 답변 평가는 백그라운드에서 별도 호출 (면접 진행 속도에 영향 없음)
   evaluateTurn(qPair);
+
+  // 태도 피드백도 백그라운드에서 별도 호출
+  if (qPair.camFrames) {
+    evaluateAttitude(qPair);
+  }
 }
 
 // 답변 직후 즉석 평가 — A/B 비교 기준(나열형/확장형)으로 판단
@@ -1580,7 +1698,7 @@ function updatePrevBtnState() {
 }
 
 function endSession() {
-  stopSpeak(); stopRec();
+  stopSpeak(); stopRec(); stopCamera();
   if (confirm('면접을 종료하고 결과를 확인할까요?')) goToResult();
 }
 
@@ -1626,11 +1744,12 @@ async function goToResult() {
   document.getElementById('rs-date').textContent  = date;
 
   goTo('sc-result');
+  stopCamera(); // 결과 화면으로 넘어가면 카메라는 더 이상 필요 없음
 
   // 아직 평가 중인 답변이 있으면 최대 5초까지 대기 (면접 흐름과 별개로 백그라운드 진행됨)
   showLoading('답변 평가를 정리하고 있습니다…');
   const waitStart = Date.now();
-  while (qa.some(t => t.evaluating) && Date.now() - waitStart < 5000) {
+  while ((qa.some(t => t.evaluating) || qa.some(t => t.camFrames)) && Date.now() - waitStart < 5000) {
     await new Promise(r => setTimeout(r, 300));
   }
   hideLoading();
@@ -1641,6 +1760,11 @@ async function goToResult() {
   if (qa.length > 0) {
     fetchFinalReport(qa);
   }
+
+  // 결과 목록까지 렌더링이 끝난 뒤 화면이 확실히 "면접 완료" 상단으로 이동하도록
+  // 한 번 더 스크롤 (goTo 시점엔 로딩 중이라 콘텐츠 높이가 달라 스크롤이 어긋날 수 있음)
+  const resultScreen = document.getElementById('sc-result');
+  if (resultScreen) resultScreen.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function evalTypeBadge(type) {
@@ -1673,6 +1797,10 @@ function renderResultList(qa) {
         </div>`;
     }
 
+    const attitudeHtml = t.attitudeComment
+      ? `<div class="r-fb" style="margin-top:6px;background:rgba(56,189,248,.08)"><span>📷 태도 피드백: ${escHtml(t.attitudeComment)}</span></div>`
+      : '';
+
     div.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span class="badge badge-blue">Q${i+1}</span>${badgeHtml}${competencyHtml}
@@ -1680,6 +1808,7 @@ function renderResultList(qa) {
       <div class="r-q">${escHtml(t.q || '—')}</div>
       <div class="r-a">${escHtml(t.a || '(답변 없음)')}</div>
       ${feedbackHtml}
+      ${attitudeHtml}
     `;
     list.appendChild(div);
   });
@@ -1858,6 +1987,13 @@ async function mockGasCall(action, payload) {
             improve: '단순 사실 나열을 넘어 "왜 그런 결과가 나왔는지" 본인의 해석을 덧붙여보세요.',
             primary_competency: '지식탐구',
           },
+    };
+  }
+
+  if (action === 'evaluateAttitude') {
+    return {
+      ok: true,
+      data: { comment: '시선을 정면에 잘 유지했고 자세도 안정적이었습니다. 답변 후반부에 살짝 시선이 아래로 향했으니, 카메라를 계속 응시하는 연습을 해보세요.' },
     };
   }
 
