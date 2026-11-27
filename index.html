@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>인터View (interView) v2.4</title>
+<title>인터View (interView) v2.5</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 /* ── 디자인 토큰 ─────────────────────────── */
@@ -317,12 +317,12 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 <div class="screen active" id="sc-lobby">
   <div style="text-align:center">
     <div class="logo-ring">🎤</div>
-    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.4</span></h1>
-    <div class="tagline">Gemini 면접관과 실전 대화 · 생기부 기반 맞춤 질문</div>
+    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.5</span></h1>
+    <div class="tagline">Claude 면접관과 실전 대화 · 생기부 기반 맞춤 질문</div>
   </div>
 
   <div class="feat-grid">
-    <div class="feat"><div class="feat-ico">🤖</div><div class="feat-t">Gemini 면접관</div><div class="feat-d">Google Gemini가 실제 대입 면접관처럼 질문하고 즉각 반응합니다</div></div>
+    <div class="feat"><div class="feat-ico">🤖</div><div class="feat-t">Claude 면접관</div><div class="feat-d">Anthropic Claude가 실제 대입 면접관처럼 질문하고 즉각 반응합니다</div></div>
     <div class="feat"><div class="feat-ico">🎙️</div><div class="feat-t">음성 모드 토글</div><div class="feat-d">ON 하면 질문을 음성으로 읽고 답변을 말로 입력합니다</div></div>
     <div class="feat"><div class="feat-ico">💬</div><div class="feat-t">텍스트 모드</div><div class="feat-d">채팅처럼 타이핑으로 편하게 연습할 수 있습니다</div></div>
   </div>
@@ -1144,7 +1144,7 @@ ${S.srcText.slice(0, 3000)}
 }
 
 // ══════════════════════════════════════
-//  AI(Gemini) 면접 대화 호출
+//  AI(Claude) 면접 대화 호출
 // ══════════════════════════════════════
 // 질문을 음성으로 읽고 → 준비시간 카운트다운 → 자동 녹음 시작까지의 흐름.
 // sendToAI(새 질문 도착 시)와 toggleVoiceMode(음성모드를 늦게 켰을 때)
@@ -1937,7 +1937,7 @@ footer{text-align:center;color:#94a3b8;font-size:.78rem;margin-top:28px}
 <h1>🎤 AI 면접 훈련 기록</h1>
 <div class="meta"><span>👤 ${S.name}</span><span>📚 ${S.category}</span><span>📅 ${date}</span><span>💬 ${qa.length}회 대화</span></div>
 ${rows}
-<footer>AI 면접 훈련 앱 · Powered by Google Gemini</footer>
+<footer>AI 면접 훈련 앱 · Powered by Anthropic Claude</footer>
 </body></html>`;
 
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -1951,105 +1951,84 @@ ${rows}
 }
 
 // ══════════════════════════════════════
-//  AI 호출 (Google Gemini) + Sheets 저장 (GAS)
+//  AI 호출 (Anthropic Claude) + Sheets 저장 (GAS)
 //
-//  - 면접 대화 / 답변 평가 / 태도 피드백 / 종합 리포트 → Gemini API 직접 호출
+//  - 면접 대화 / 답변 평가 / 태도 피드백 / 종합 리포트 → Claude API 직접 호출
 //  - Sheets 저장(saveSession)만 기존 GAS 웹앱 doPost로 전송
 //  ※ API 키는 암호화되어 있지만, 브라우저에서 복호화되므로 완전한 비밀은 아닙니다.
-//    공개 배포 시에는 Google Cloud 콘솔에서 키에 "HTTP 리퍼러(웹사이트) 제한"을 꼭 걸어 두세요.
+//    Anthropic Console에서 이 키 전용 워크스페이스에 월 사용 한도를 걸어 두세요.
 // ══════════════════════════════════════
+
 // ── API 키 (AES-256-GCM 암호화 저장) ──
 // 원문 키는 소스에 없고, 실행 시 브라우저 WebCrypto로 복호화해 메모리에서만 사용한다.
-// 키를 교체하려면 새 키를 같은 방식으로 암호화해 아래 값을 바꿔 넣으면 된다.
-const _GK_ENC = {
-  s : "mTVKWLaDoHp4dQNekHQZCA==",
-  iv: "8fcCTft3Lj9pTzCt",
-  c : "5l13D/zkU3793KiXp1/LeAiXYPijcuSzdRWvAZlymjvReQiUlsr7XyfGYUd+8o/6KA2bfUeOiO1g/rQjCPZGL+doj+5g",
+const _AK_ENC = {
+  s : "h0Y91pn5u5DJlFoG1ILeaw==",
+  iv: "AiHj2w3syUT0ZDQj",
+  c : "1jrrjaYV0tdxVM8fmGO0hfcZGvo5eWxPn3cmsIKDIdMjx93/orhsDcJnXa+kqudc8dYXalIiHRnieu2qrCPlCoSe3g8McZ2lRBMed4o+TaDqlpQ/AeQ+7rdr/1JO9yallbO2Z2+l/0UFu1wW+PwkrtdeW4zSz1f5pL4=",
 };
-const _GK_P = ["jh3N", "wM5I", "kYMh", "Nr56", "aKpA", "REQS"];
-const GEMINI_ENABLED = true;
-let _gkCache = null;
+const _AK_P = ["QPPS", "qU2G", "dRvg", "Hm5L", "dwEJ", "Cc3W"];
+const AI_ENABLED = true;
+let _akCache = null;
 
-async function getGeminiKey() {
-  if (_gkCache) return _gkCache;
+async function getApiKey() {
+  if (_akCache) return _akCache;
   if (!window.crypto || !crypto.subtle) {
     throw new Error('이 브라우저(또는 http 주소)에서는 암호화 해제를 지원하지 않습니다. https 주소에서 열어 주세요.');
   }
   const b = x => Uint8Array.from(atob(x), ch => ch.charCodeAt(0));
-  _gkCache = (async () => {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(_GK_P.join('')), 'PBKDF2', false, ['deriveKey']);
+  _akCache = (async () => {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(_AK_P.join('')), 'PBKDF2', false, ['deriveKey']);
     const k = await crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: b(_GK_ENC.s), iterations: 150000, hash: 'SHA-256' },
+      { name: 'PBKDF2', salt: b(_AK_ENC.s), iterations: 150000, hash: 'SHA-256' },
       base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(_GK_ENC.iv) }, k, b(_GK_ENC.c));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(_AK_ENC.iv) }, k, b(_AK_ENC.c));
     return new TextDecoder().decode(pt);
   })();
-  try { return await _gkCache; } catch (e) { _gkCache = null; throw new Error('API 키 복호화 실패: ' + e.message); }
+  try { return await _akCache; } catch (e) { _akCache = null; throw new Error('API 키 복호화 실패: ' + e.message); }
 }
-const GEMINI_MODEL   = "gemini-2.5-flash";
 
-// 키 종류에 따라 동작하는 엔드포인트가 다를 수 있어 순서대로 시도하고,
-// 한 번 성공한 엔드포인트는 기억해 두었다가 계속 사용한다.
-//  1) Google AI Studio (Gemini API)  2) Vertex AI Express 모드
-const GEMINI_ENDPOINTS = [
-  m => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,
-  m => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent`,
-];
-let _geminiEpIdx = 0;
+// 면접 대화는 품질 우선(Sonnet), 평가·리포트 등 보조 작업은 속도 우선(Haiku)
+const CLAUDE_MODEL_CHAT = "claude-sonnet-5-5";
+const CLAUDE_MODEL_FAST = "claude-haiku-5-5";
+const CLAUDE_API_URL    = "https://api.anthropic.com/v1/messages";
 
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyY3Tzngm_1g8K0AYY3ajZsX5eX-kaU6MQ-CvME-5WCkdaFETR1VRIKMs12JztqkkEPWw/exec";
 
-async function geminiGenerate({ system, contents, json = false, temperature = 0.8, maxTokens = 1024 }) {
-  const body = {
-    contents,
-    generationConfig: {
-      temperature,
-      maxOutputTokens: maxTokens,
-      thinkingConfig : { thinkingBudget: 0 },   // 응답 속도 우선 (면접 대화는 즉답이 중요)
-    },
-  };
-  if (system) body.systemInstruction = { parts: [{ text: system }] };
-  if (json)   body.generationConfig.responseMimeType = 'application/json';
+// messages: [{role:'user'|'assistant', content: string | [blocks]}]
+async function claudeGenerate({ system, messages, model = CLAUDE_MODEL_FAST, temperature = 0.7, maxTokens = 1024 }) {
+  const apiKey = await getApiKey();
+  const body = { model, max_tokens: maxTokens, temperature, messages };
+  if (system) body.system = system;
 
-  const apiKey = await getGeminiKey();
-  let lastErr = null;
-  for (let i = _geminiEpIdx; i < GEMINI_ENDPOINTS.length; i++) {
-    const isLast = i === GEMINI_ENDPOINTS.length - 1;
-    let res, data;
-    try {
-      // 키는 URL이 아닌 헤더로 전송 (주소창·로그·리퍼러에 키가 남지 않도록)
-      res  = await fetch(GEMINI_ENDPOINTS[i](GEMINI_MODEL), {
-        method : 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body   : JSON.stringify(body),
-      });
-      data = await res.json().catch(() => ({}));
-    } catch (e) {
-      lastErr = new Error('Gemini 서버 연결 실패: ' + e.message);
-      if (!isLast) continue;
-      throw lastErr;
-    }
-
-    if (!res.ok) {
-      const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
-      lastErr = new Error('Gemini 오류: ' + msg);
-      // 키/엔드포인트 불일치(인증·권한·경로 오류)면 다음 엔드포인트로 재시도
-      if (!isLast && [400, 401, 403, 404].includes(res.status)) continue;
-      if (res.status === 429) throw new Error('요청이 많아 잠시 제한되었습니다. 10초 정도 후 다시 시도해 주세요.');
-      throw lastErr;
-    }
-
-    _geminiEpIdx = i;   // 성공한 엔드포인트 기억
-    const cand  = data.candidates && data.candidates[0];
-    const parts = (cand && cand.content && cand.content.parts) || [];
-    const text  = parts.filter(p => !p.thought).map(p => p.text || '').join('').trim();
-    if (!text) {
-      const reason = (data.promptFeedback && data.promptFeedback.blockReason) || (cand && cand.finishReason) || '빈 응답';
-      throw new Error('Gemini 응답이 비어 있습니다 (' + reason + ')');
-    }
-    return text;
+  let res, data;
+  try {
+    res = await fetch(CLAUDE_API_URL, {
+      method : 'POST',
+      headers: {
+        'Content-Type'     : 'application/json',
+        'x-api-key'        : apiKey,
+        'anthropic-version': '2023-06-01',
+        // 브라우저에서 직접 호출할 때 필요한 헤더 (CORS 허용)
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify(body),
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (e) {
+    throw new Error('Claude 서버 연결 실패: ' + e.message);
   }
-  throw lastErr || new Error('Gemini 호출 실패');
+
+  if (!res.ok) {
+    const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+    if (res.status === 401) throw new Error('API 키 인증 실패 — Anthropic Console에서 발급한 키(sk-ant-api03-…)인지 확인해 주세요. (' + msg + ')');
+    if (res.status === 429) throw new Error('요청이 많아 잠시 제한되었습니다. 10초 정도 후 다시 시도해 주세요.');
+    if (res.status === 529) throw new Error('Claude 서버가 혼잡합니다. 잠시 후 다시 시도해 주세요.');
+    throw new Error('Claude 오류: ' + msg);
+  }
+
+  const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  if (!text) throw new Error('Claude 응답이 비어 있습니다 (' + (data.stop_reason || 'unknown') + ')');
+  return text;
 }
 
 // JSON 응답 파싱 (혹시 ```json 코드펜스가 붙어 와도 처리)
@@ -2065,12 +2044,9 @@ const COMPETENCIES = '종합적 사고 / 창의적 사고 / 지식탐구 / 협�
 
 async function aiDispatch(action, payload) {
   if (action === 'chat') {
-    const contents = (payload.history || []).map(h => ({
-      role : h.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: h.content }],
-    }));
-    contents.push({ role: 'user', parts: [{ text: payload.message }] });
-    const reply = await geminiGenerate({ system: payload.systemCtx, contents, temperature: 0.8, maxTokens: 800 });
+    const messages = (payload.history || []).map(h => ({ role: h.role, content: h.content }));
+    messages.push({ role: 'user', content: payload.message });
+    const reply = await claudeGenerate({ system: payload.systemCtx, messages, model: CLAUDE_MODEL_CHAT, temperature: 0.8, maxTokens: 800 });
     return { ok: true, data: { reply } };
   }
 
@@ -2089,17 +2065,17 @@ ${payload.answer}
 
 아래 JSON 형식으로만 답하세요. 각 문장은 한국어 1문장, 학생에게 직접 말하듯 구체적으로.
 {"type":"확장형 또는 나열형","strength":"잘한 점","improve":"보완할 점","primary_competency":"${COMPETENCIES} 중 하나"}`;
-    const text = await geminiGenerate({ contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, temperature: 0.3, maxTokens: 400 });
+    const text = await claudeGenerate({ messages: [{ role: 'user', content: prompt }], temperature: 0.3, maxTokens: 400 });
     return { ok: true, data: parseJsonLoose(text) };
   }
 
   if (action === 'evaluateAttitude') {
-    const parts = (payload.images || []).map(b64 => ({ inlineData: { mimeType: 'image/jpeg', data: b64 } }));
-    parts.push({ text: `면접 연습 중인 학생(${payload.category} 지원)이 답변을 마친 순간의 캡처입니다.
+    const parts = (payload.images || []).map(b64 => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }));
+    parts.push({ type: 'text', text: `면접 연습 중인 학생(${payload.category} 지원)이 답변을 마친 순간의 캡처입니다.
 자세, 시선 처리, 표정의 안정감 같은 "면접 태도"만 보고 2문장 이내의 짧은 한국어 피드백을 주세요.
 외모·체형·옷차림·피부 등 외모 평가는 절대 하지 마세요. 화면이 어둡거나 얼굴이 잘 보이지 않으면 카메라 위치·조명 조정을 안내하세요.
 JSON으로만 답하세요: {"comment":"피드백"}` });
-    const text = await geminiGenerate({ contents: [{ role: 'user', parts }], json: true, temperature: 0.4, maxTokens: 300 });
+    const text = await claudeGenerate({ messages: [{ role: 'user', content: parts }], temperature: 0.4, maxTokens: 300 });
     return { ok: true, data: parseJsonLoose(text) };
   }
 
@@ -2113,7 +2089,7 @@ ${log}
 위 기록을 바탕으로 종합 리포트를 작성하세요. 지원자에게 직접 말하는 따뜻하지만 솔직한 톤으로.
 JSON으로만 답하세요:
 {"top_competencies":["두드러진 역량 1~3개 (위 목록의 이름 그대로)"],"overall_comment":"3~4문장 종합 평가 (답변 내용을 구체적으로 언급)","next_step":"다음 연습에서 할 구체적인 방법 1~2문장"}`;
-    const text = await geminiGenerate({ contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, temperature: 0.5, maxTokens: 900 });
+    const text = await claudeGenerate({ messages: [{ role: 'user', content: prompt }], temperature: 0.5, maxTokens: 900 });
     return { ok: true, data: parseJsonLoose(text) };
   }
 
@@ -2146,8 +2122,8 @@ async function gasCall(action, payload) {
     return mockGasCall(action, payload);
   }
 
-  // 그 외 AI 기능은 Gemini로 (키가 없으면 로컬 Mock)
-  if (!GEMINI_ENABLED) return mockGasCall(action, payload);
+  // 그 외 AI 기능은 Claude로 (키가 없으면 로컬 Mock)
+  if (!AI_ENABLED) return mockGasCall(action, payload);
   try {
     return await aiDispatch(action, payload);
   } catch (e) {
