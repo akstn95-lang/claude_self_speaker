@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>인터View (interView) v2.5</title>
+<title>인터View (interView) v2.6</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 /* ── 디자인 토큰 ─────────────────────────── */
@@ -317,7 +317,7 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 <div class="screen active" id="sc-lobby">
   <div style="text-align:center">
     <div class="logo-ring">🎤</div>
-    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.5</span></h1>
+    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.6</span></h1>
     <div class="tagline">Claude 면접관과 실전 대화 · 생기부 기반 맞춤 질문</div>
   </div>
 
@@ -1228,7 +1228,7 @@ async function sendToAI(userMessage, systemCtx) {
     const typingEl = document.getElementById(typingId);
     if (typingEl) typingEl.remove();
     hideLoading();
-    appendBubble('interviewer', '⚠️ 오류: ' + e.message, null, false);
+    appendBubble('interviewer', '⚠️ ' + e.message, null, false);
   }
 }
 
@@ -2021,6 +2021,10 @@ async function claudeGenerate({ system, messages, model = CLAUDE_MODEL_FAST, max
 
   if (!res.ok) {
     const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+    // 크레딧(선불 잔액) 부족 — 학생이 보는 화면이므로 한국어 안내로 대체
+    if (/credit balance|purchase credits|billing/i.test(msg)) {
+      throw new Error('API 크레딧이 부족합니다. 관리자(선생님)에게 문의하세요.');
+    }
     if (res.status === 401) throw new Error('API 키 인증 실패 — Anthropic Console에서 발급한 키(sk-ant-api03-…)인지 확인해 주세요. (' + msg + ')');
     if (res.status === 429) throw new Error('요청이 많아 잠시 제한되었습니다. 10초 정도 후 다시 시도해 주세요.');
     if (res.status === 529) throw new Error('Claude 서버가 혼잡합니다. 잠시 후 다시 시도해 주세요.');
