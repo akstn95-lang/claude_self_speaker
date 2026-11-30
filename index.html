@@ -1995,9 +1995,10 @@ const CLAUDE_API_URL    = "https://api.anthropic.com/v1/messages";
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyY3Tzngm_1g8K0AYY3ajZsX5eX-kaU6MQ-CvME-5WCkdaFETR1VRIKMs12JztqkkEPWw/exec";
 
 // messages: [{role:'user'|'assistant', content: string | [blocks]}]
-async function claudeGenerate({ system, messages, model = CLAUDE_MODEL_FAST, temperature = 0.7, maxTokens = 1024 }) {
+// ※ 최신 Claude 모델은 temperature 설정을 지원하지 않으므로 요청에 넣지 않는다.
+async function claudeGenerate({ system, messages, model = CLAUDE_MODEL_FAST, maxTokens = 1024 }) {
   const apiKey = await getApiKey();
-  const body = { model, max_tokens: maxTokens, temperature, messages };
+  const body = { model, max_tokens: maxTokens, messages };
   if (system) body.system = system;
 
   let res, data;
@@ -2046,7 +2047,7 @@ async function aiDispatch(action, payload) {
   if (action === 'chat') {
     const messages = (payload.history || []).map(h => ({ role: h.role, content: h.content }));
     messages.push({ role: 'user', content: payload.message });
-    const reply = await claudeGenerate({ system: payload.systemCtx, messages, model: CLAUDE_MODEL_CHAT, temperature: 0.8, maxTokens: 800 });
+    const reply = await claudeGenerate({ system: payload.systemCtx, messages, model: CLAUDE_MODEL_CHAT, maxTokens: 800 });
     return { ok: true, data: { reply } };
   }
 
@@ -2065,7 +2066,7 @@ ${payload.answer}
 
 아래 JSON 형식으로만 답하세요. 각 문장은 한국어 1문장, 학생에게 직접 말하듯 구체적으로.
 {"type":"확장형 또는 나열형","strength":"잘한 점","improve":"보완할 점","primary_competency":"${COMPETENCIES} 중 하나"}`;
-    const text = await claudeGenerate({ messages: [{ role: 'user', content: prompt }], temperature: 0.3, maxTokens: 400 });
+    const text = await claudeGenerate({ messages: [{ role: 'user', content: prompt }], maxTokens: 400 });
     return { ok: true, data: parseJsonLoose(text) };
   }
 
@@ -2075,7 +2076,7 @@ ${payload.answer}
 자세, 시선 처리, 표정의 안정감 같은 "면접 태도"만 보고 2문장 이내의 짧은 한국어 피드백을 주세요.
 외모·체형·옷차림·피부 등 외모 평가는 절대 하지 마세요. 화면이 어둡거나 얼굴이 잘 보이지 않으면 카메라 위치·조명 조정을 안내하세요.
 JSON으로만 답하세요: {"comment":"피드백"}` });
-    const text = await claudeGenerate({ messages: [{ role: 'user', content: parts }], temperature: 0.4, maxTokens: 300 });
+    const text = await claudeGenerate({ messages: [{ role: 'user', content: parts }], maxTokens: 300 });
     return { ok: true, data: parseJsonLoose(text) };
   }
 
@@ -2089,7 +2090,7 @@ ${log}
 위 기록을 바탕으로 종합 리포트를 작성하세요. 지원자에게 직접 말하는 따뜻하지만 솔직한 톤으로.
 JSON으로만 답하세요:
 {"top_competencies":["두드러진 역량 1~3개 (위 목록의 이름 그대로)"],"overall_comment":"3~4문장 종합 평가 (답변 내용을 구체적으로 언급)","next_step":"다음 연습에서 할 구체적인 방법 1~2문장"}`;
-    const text = await claudeGenerate({ messages: [{ role: 'user', content: prompt }], temperature: 0.5, maxTokens: 900 });
+    const text = await claudeGenerate({ messages: [{ role: 'user', content: prompt }], maxTokens: 900 });
     return { ok: true, data: parseJsonLoose(text) };
   }
 
