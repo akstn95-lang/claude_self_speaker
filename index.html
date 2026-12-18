@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>인터View (interView) v2.6</title>
+<title>인터View (interView) v2.7</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 /* ── 디자인 토큰 ─────────────────────────── */
@@ -317,7 +317,7 @@ textarea{resize:vertical;min-height:120px;line-height:1.65;font-size:16px}
 <div class="screen active" id="sc-lobby">
   <div style="text-align:center">
     <div class="logo-ring">🎤</div>
-    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.6</span></h1>
+    <h1 style="margin-top:16px">inter<span style="color:var(--sky)">View</span> <span style="font-size:.5em;color:var(--gray2);font-weight:600;vertical-align:middle">v2.7</span></h1>
     <div class="tagline">Claude 면접관과 실전 대화 · 생기부 기반 맞춤 질문</div>
   </div>
 
@@ -1962,11 +1962,11 @@ ${rows}
 // ── API 키 (AES-256-GCM 암호화 저장) ──
 // 원문 키는 소스에 없고, 실행 시 브라우저 WebCrypto로 복호화해 메모리에서만 사용한다.
 const _AK_ENC = {
-  s : "H6ku0PEX5wAyHBO1rVm5lA==",
-  iv: "YqmwkNx1oyYCUzTP",
-  c : "JdAvX6nE7TR1ObDOSmmfRbqyYa1w6RbXcsRybLD5SOYy/X4fD6fcllRKFNczlSNEYZudRnpikdHZBU3qQ7CIT3BTPIPtAQhabW+9m2aV7VrINw4UnDDS1svMInL6wlyPpdEtDYN6NKUxFAY4VlAAdbHZBqQO65uMDss=",
+  s : "JyP6K3nFAfOK5y+4P+6QKw==",
+  iv: "igXFpEkIaDdrA9zP",
+  c : "sSDuslIHC9eczWkYbqqIVzR+Sng0tlha7ITVs3C6fWEyYD9qmgA1fx9/FhGQbrXqFm7scbyID2Y+2SARASxiTZw6iE/kEd4cUrhNqZGRpiSH3iaLNohfrXpS8s+D4C5k79/gruKCZRVOugzvLeU32WMZeiLJtzLsn5I=",
 };
-const _AK_P = ["fnwM", "Sf8A", "tAKl", "USOk", "VR2V", "aMS6"];
+const _AK_P = ["CllK", "YR2t", "cP8Q", "Uvhf", "40on", "ypnx"];
 const AI_ENABLED = true;
 let _akCache = null;
 
